@@ -70,6 +70,10 @@
     yt-dlp
     qbittorrent
 
+    # Comics
+    yacreader # cbz/cbr/cb7 reader + library
+    unar # RAR extractor Okular needs for .cbr
+
     # Games
     # Java 21 (Minecraft 1.20.5+) and 25 only; the default also bundles 8 and 17 (~0.7 GiB) for
     # 1.16 and older. Add jdk17 / jdk8 back here for those versions.
