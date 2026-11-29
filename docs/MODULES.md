@@ -693,6 +693,10 @@ Notable choices:
   Not installed: `antigravity-hub` (the separate agent manager, downloaded 2026-11-25, never run).
 - `atomic-agent`, `atomic-agent-desktop`: this repo's packages, below. Data stays in `~/.atomic-agent`
   (models, sessions, skills) and `~/.config/Atomic Agent`.
+- `yacreader` + `unar` (2026-11-29): YACReader is the comic reader (CDisplayEx on Windows), with a
+  library app. It reads archives through libunarr, which doesn't handle RAR5. `unar` is the extractor
+  Okular's comic-book backend calls for `.cbr` (it looks for `unrar` or `unar` on `PATH`). Without it
+  Okular can't open `.cbr` at all. `unar` is free software; `unrar` (unfree) stays removed.
 - `inputs.serein.packages.<system>.default`: Serein, a native Rust Discord client, from its own flake
   (DESIGN §4). Compiles locally on first build and on each `nix flake update serein`.
   Its `postPatch` lowers the hard-coded minimum window size (`MIN_WINDOW_SIZE` in

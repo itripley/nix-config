@@ -64,7 +64,7 @@ history, open tabs) moves over. See [FIREFOX.md](FIREFOX.md) for what, how and w
 | Stremio, JDownloader 2 | none | were Flatpaks in `home/olivia/flatpak.nix`; removed 2026-11-09 |
 | qBittorrent, ffmpeg | same | get_iplayer removed 2026-11-09 |
 | Seanime | AppImage | |
-| CDisplayEx | none | YACReader removed 2026-11-09 |
+| CDisplayEx | alt: YACReader | removed 2026-11-09, back 2026-11-29; `unar` added so Okular opens .cbr too |
 
 ## Gaming
 
