@@ -31,29 +31,34 @@ follows = { nixpkgs = "nixpkgs" }
 
 [inputs.nix-flatpak]
 url = "github:gmodena/nix-flatpak"
+group = "third-party"
 
 # Native Discord client (Rust). Its flake targets nixos-unstable, so share ours.
 [inputs.serein]
 url = "github:ViceVerse-cz/Serein"
 follows = { nixpkgs = "nixpkgs-unstable" }
+group = "third-party"
 
 # Claude Desktop (official Linux beta), repackaged from Anthropic's apt repo. Its flake
 # targets nixos-unstable, so share ours.
 [inputs.claude-desktop]
 url = "github:tomsch/claude-desktop-nix"
 follows = { nixpkgs = "nixpkgs-unstable" }
+group = "third-party"
 
 # ArtCraft apps (PhotoCraft, FilmCraft, ...) from their release AppImages. Its module
 # builds against our pkgs; follows only saves fetching a second nixpkgs.
 [inputs.artcraft]
 url = "github:ipeglin/artcraft-nix"
 follows = { nixpkgs = "nixpkgs" }
+group = "third-party"
 
 # Vicinae launcher, per docs.vicinae.com/nixos: newer than nixpkgs, and its NixOS module
 # gives the input server the capability it needs to paste and expand snippets. No
 # nixpkgs follows on purpose: the package then matches vicinae.cachix.org (common.nix).
 [inputs.vicinae]
 url = "github:vicinaehq/vicinae"
+group = "third-party"
 
 # Pond's launcher: Butterfly's Vicinae fork, at the commit Pond's own package pins
 # (bflycomputer/pond-pkgbuilds, pond-launcher). niri only (home/pond). Its flake targets
@@ -61,12 +66,14 @@ url = "github:vicinaehq/vicinae"
 [inputs.pond-launcher]
 url = "github:bflycomputer/vicinae?rev=68847f4b70ecf2a723859d39032e857dccb7691c"
 follows = { nixpkgs = "nixpkgs-unstable" }
+group = "third-party"
 
 # SilentSDDM login theme (as on Fedora). Its module builds against our pkgs; follows only
 # saves fetching a second nixpkgs.
 [inputs.silent-sddm]
 url = "github:uiriansan/SilentSDDM"
 follows = { nixpkgs = "nixpkgs" }
+group = "third-party"
 
 # NixOS inside WSL on Windows machines (hosts/wsl)
 [inputs.nixos-wsl]
@@ -78,3 +85,4 @@ follows = { nixpkgs = "nixpkgs" }
 [inputs.tack]
 url = "github:manic-systems/tack"
 tag = "v{version}"
+group = "third-party"
