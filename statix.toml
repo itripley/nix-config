@@ -1,3 +1,5 @@
 # Repeated keys (`services.a = …; services.b = …;`) are kept on purpose: each setting sits next
 # to its comment instead of being nested into one big attrset.
 disabled = [ "repeated_keys" ]
+# tack's generated resolver, left as tack writes it (like `generated` in flake.nix)
+ignore = [".tack/default.nix"]

@@ -1,0 +1,80 @@
+# This flake's inputs (flake.nix reads them with `import ./.tack`). Edit by hand or with
+# `tack add` / `tack rm`; `tack update <pin>` moves a pin and writes pins.lock.json.
+# Field reference: https://docs.manic.systems/tack/pins-toml.html
+# Each pin's own inputs come from its flake.lock unless `follows` points them at ours.
+
+[inputs.nixpkgs]
+url = "github:NixOS/nixpkgs/nixos-26.05"
+
+[inputs.nixpkgs-unstable]
+url = "github:NixOS/nixpkgs/nixos-unstable"
+
+# The Mac's stable nixpkgs: the -darwin channel only advances once the darwin builds are cached
+[inputs.nixpkgs-darwin]
+url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin"
+
+[inputs.nix-darwin]
+url = "github:nix-darwin/nix-darwin/nix-darwin-26.05"
+follows = { nixpkgs = "nixpkgs-darwin" }
+
+[inputs.home-manager]
+url = "github:nix-community/home-manager/release-26.05"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.plasma-manager]
+url = "github:nix-community/plasma-manager"
+follows = { nixpkgs = "nixpkgs", home-manager = "home-manager" }
+
+[inputs.disko]
+url = "github:nix-community/disko"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.nix-flatpak]
+url = "github:gmodena/nix-flatpak"
+
+# Native Discord client (Rust). Its flake targets nixos-unstable, so share ours.
+[inputs.serein]
+url = "github:ViceVerse-cz/Serein"
+follows = { nixpkgs = "nixpkgs-unstable" }
+
+# Claude Desktop (official Linux beta), repackaged from Anthropic's apt repo. Its flake
+# targets nixos-unstable, so share ours.
+[inputs.claude-desktop]
+url = "github:tomsch/claude-desktop-nix"
+follows = { nixpkgs = "nixpkgs-unstable" }
+
+# ArtCraft apps (PhotoCraft, FilmCraft, ...) from their release AppImages. Its module
+# builds against our pkgs; follows only saves fetching a second nixpkgs.
+[inputs.artcraft]
+url = "github:ipeglin/artcraft-nix"
+follows = { nixpkgs = "nixpkgs" }
+
+# Vicinae launcher, per docs.vicinae.com/nixos: newer than nixpkgs, and its NixOS module
+# gives the input server the capability it needs to paste and expand snippets. No
+# nixpkgs follows on purpose: the package then matches vicinae.cachix.org (common.nix).
+[inputs.vicinae]
+url = "github:vicinaehq/vicinae"
+
+# Pond's launcher: Butterfly's Vicinae fork, at the commit Pond's own package pins
+# (bflycomputer/pond-pkgbuilds, pond-launcher). niri only (home/pond). Its flake targets
+# nixos-unstable, so share ours.
+[inputs.pond-launcher]
+url = "github:bflycomputer/vicinae?rev=68847f4b70ecf2a723859d39032e857dccb7691c"
+follows = { nixpkgs = "nixpkgs-unstable" }
+
+# SilentSDDM login theme (as on Fedora). Its module builds against our pkgs; follows only
+# saves fetching a second nixpkgs.
+[inputs.silent-sddm]
+url = "github:uiriansan/SilentSDDM"
+follows = { nixpkgs = "nixpkgs" }
+
+# NixOS inside WSL on Windows machines (hosts/wsl)
+[inputs.nixos-wsl]
+url = "github:nix-community/NixOS-WSL/main"
+follows = { nixpkgs = "nixpkgs" }
+
+# tack itself (home/shared/cli.nix), at its newest release tag. No follows on purpose: it
+# keeps its own nixpkgs, so the package matches cache.manic.systems (common.nix).
+[inputs.tack]
+url = "github:manic-systems/tack"
+tag = "v{version}"

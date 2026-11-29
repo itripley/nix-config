@@ -32,6 +32,11 @@
       "nix-command"
       "flakes"
     ];
+    # Prebuilt tack from its pin (.tack/pins.toml), as on the desktop (modules/nixos/common.nix)
+    extra-substituters = [ "https://cache.manic.systems" ];
+    extra-trusted-public-keys = [
+      "cache.manic.systems-1:s6OZanN8Us8vRi0jVivP3qlMn0cYHBjBALKrNe5nH8s="
+    ];
     # trusted-users stays at the default (root only), as on the desktop
   };
   # No legacy channels: <nixpkgs> and `nix shell nixpkgs#…` resolve to this flake's nixpkgs

@@ -27,7 +27,7 @@ src_ver=$(sed -n 's/^LastVersion=\([^_]*\)_.*/\1/p' "$SRC/compatibility.ini" | t
 if [ -z "${SKIP_VERSION_CHECK:-}" ]; then
   nix_ver=$(firefox --version | sed 's/.* //')
   if [ "$(printf '%s\n%s\n' "$src_ver" "$nix_ver" | sort -V | tail -n1)" != "$nix_ver" ]; then
-    die "the Windows profile was last used by Firefox $src_ver but NixOS has $nix_ver; run 'nh os switch --update' first"
+    die "the Windows profile was last used by Firefox $src_ver but NixOS has $nix_ver; run 'tack update nixpkgs' and 'nh os switch' first"
   fi
 fi
 [ -f "$SRC/sessionstore.jsonlz4" ] || warn "no sessionstore.jsonlz4: Firefox on Windows may not have closed cleanly (open tabs might not restore)"
