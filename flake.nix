@@ -258,6 +258,10 @@
           obsidian-plugins
           vscode-marketplace
           pond-interface
+          antigravity-cli
+          antigravity-ide
+          atomic-agent
+          atomic-agent-desktop
           ;
       };
 

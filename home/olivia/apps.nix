@@ -95,6 +95,10 @@
     unstable.claude-code
     # Claude Desktop (flake input): Anthropic's .deb, run with --no-sandbox (no setuid in the store)
     inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
+    antigravity-cli # agy (pkgs/antigravity, updated with its update.sh)
+    antigravity-ide.fhs
+    atomic-agent # CLI, also as `atag` (pkgs/atomic-agent)
+    atomic-agent-desktop # its desktop app (pkgs/atomic-agent-desktop)
   ];
 
   # Extensions Helium had on Windows; Chromium fetches them from the Web Store
