@@ -102,6 +102,8 @@ history, open tabs) moves over. See [FIREFOX.md](FIREFOX.md) for what, how and w
 | Docker Desktop | alt: Docker engine | `docker` group |
 | Ollama | same | with ROCm. LM Studio removed 2026-11-09 |
 | claude-code | same | from nixos-unstable. codex, opencode removed 2026-11-09 |
+| (new) Antigravity CLI (`agy`) and Antigravity IDE | native | packaged here (`pkgs/antigravity`, kept current with its `update.sh`); added 2026-11-29 (were a `curl \| bash` install and an AppImage) |
+| (new) Atomic Agent, CLI and desktop app | native | packaged here (`pkgs/atomic-agent`, `pkgs/atomic-agent-desktop`); added 2026-11-29 (were a `curl \| sh` install and an AppImage) |
 | Godot 4 / Godot Mono, Node, Python, Git, ripgrep, tmux, mc | same | |
 | Visual Studio Build Tools, Java 8 | alt: gcc/clang via nix shells | Prism Launcher brings its own JDKs |
 | WezTerm | same | `wezterm` in `dev.nix` (plain package; the config is live-linked) |

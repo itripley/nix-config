@@ -553,6 +553,13 @@ Checked before switching, without activating anything. Shell, lock screen and la
 - Time until the image changes, 14 images: 30–40 ms if already loaded, 50–300 ms the first time (nothing in `~/.cache/kitty/rgba`). Going back from the first image to the last loads all 14: about 1 s, once. That's why random takes the next unseen image.
 - Not tested with real key presses: the bindings were parsed, and their actions run through remote control.
 
+## AI agents declared (2026-11-29)
+
+- Before: on 2026-11-25 `agy` and the Atomic Agent CLI were installed by `curl | sh` into `~/.local/bin` (added to PATH with `fish_add_path`, a universal variable), Google Chrome with `nix profile add`, and DiscordChatExporter with a switch of uncommitted config. The installers changed nothing outside `$HOME` (`sudo` only ran `curl`). On 2026-11-27 Antigravity IDE 2.9.0 ran from an AppImage.
+- Built: `atomic-agent` (its `versionCheckHook` runs the patched binary), `atomic-agent-desktop`, `antigravity-cli` 1.5.20 and `antigravity-ide.fhs` 2.9.0 (`product.json`: 2.9.0, `.antigravity-ide`, no `updateUrl`; both lookups in the agy extension return the store `agy`). `update.sh` run once: it wrote the same `sources.json`. `nix flake check` passes. nvd: added antigravity-cli, antigravity-ide, atomic-agent, atomic-agent-desktop; removed discordchatexporter-desktop and dotnet-runtime; +2.0 GiB.
+- `AGY_CLI_DISABLE_AUTO_UPDATE=true` checked with copies of the old 1.5.19 binary and a scratch `HOME`: with it the copy stays 1.5.19; without it, it replaces itself with 1.5.20.
+- Removed by hand the same day: `fish_user_paths`, Chrome's `nix profile` entry and `~/.config/google-chrome`, everything in `~/.local/bin`, DiscordChatExporter's `~/.config/discordchatexporter`, the installers in `~/Downloads`, the IDE's downloaded `~/.gemini/bin/agy`. Data kept: `~/.gemini`, `~/.config/antigravity`, `~/.antigravity-ide`, `~/.config/Antigravity IDE`, `~/.atomic-agent`, `~/.config/Atomic Agent`.
+
 ## Still to check by hand
 
 The Mac's checks are in [MACOS.md](MACOS.md#checked); all of them are done.
@@ -597,6 +604,7 @@ The Mac's checks are in [MACOS.md](MACOS.md#checked); all of them are done.
 | Fedora theme (after `nh os switch` + re-login) | Catppuccin colors, Klassy borders, Lain splash, Bocchi cursor, per-screen wallpapers, animated lock screen (Meta+L). |
 | Krohnkite | New windows tile; Meta+H/J/K focus, Meta+Shift+H/J/K/L move. If not, System Settings → Window Management → KWin Scripts → Krohnkite. |
 | Vicinae | ✅ After the reboot `vicinae.service` is active, 0 restarts. Still to do: Meta+Space opens it with focus (Catppuccin colors, blurred background); Meta+V opens clipboard history, and Enter on an entry pastes it into the focused window (input server; `ls /run/wrappers/bin/vicinae-input-server`); Alt+Shift switches pt/us. |
+| AI agents (after `nh os switch`, in a new terminal) | `which agy atomic-agent atag` point into `/etc/profiles/per-user/olivia/bin`, nothing in `~/.local/bin`. `agy --continue` resumes the last conversation (data kept). Antigravity IDE (menu) opens with the same extensions and signed in; its agent panel works and `~/.gemini/bin` stays absent. Atomic Agent (menu) opens with its models (Gemma 4, Qwen 3.5 9B) and `atag --version` says 0.10.0. If the IDE's browser agent can't find a browser, note it. |
 | Serein minimum size | Shrink the window below ~836×572 px; check the channel list, chat and composer still lay out without overlapping at narrow widths. |
 | Obsidian, Windows side | On Windows, `git status` in the vault shouldn't show a flood of notes changed by the Linux side (update-time-on-edit). |
 | VS Code extensions | *Extensions* view lists all 43, none flagged. Open a `.py` file (Pylance + interpreter), a C# project (C# Dev Kit; may need `dotnet-sdk` in `dev.nix`), and the Claude Code panel. If debugpy's *attach to process* needs `gdb`, add `gdb` to `dev.nix`. |

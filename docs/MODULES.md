@@ -12,6 +12,9 @@ pkgs/warp-cloudflare-gui/         consumer WARP tray toggle (used by home/olivia
 pkgs/obsidian-plugins/            Obsidian plugins + themes, pinned (used by home/olivia/obsidian.nix)
 pkgs/vscode-marketplace/          VS Code extensions, pinned (used by home/olivia/dev.nix)
 pkgs/pond-interface/              Pond's desktop layer (used by home/pond); nixos/ makes it NixOS's
+pkgs/antigravity/                 Antigravity CLI (agy) + IDE, versions in sources.json (apps.nix)
+pkgs/atomic-agent/                Atomic Agent CLI, upstream's binary (used by home/olivia/apps.nix)
+pkgs/atomic-agent-desktop/        Atomic Agent desktop app, from its AppImage (home/olivia/apps.nix)
 flake.lock                        exact pinned revisions of every input
 statix.toml                       linter config (`nix flake check`)
 .github/workflows/check.yml       CI: `nix flake check` on every push, on Linux and macOS
@@ -100,7 +103,8 @@ scripts/
   - `darwinConfigurations`: `macbook-olivia` and any Mac `bootstrap.sh` added (nix-darwin,
     `nixpkgs-darwin`). See [MACOS.md](MACOS.md).
   - `homeConfigurations`: six standalone homes, above.
-  - `packages.x86_64-linux`: `warp-cloudflare-gui`, `obsidian-plugins`, `vscode-marketplace`
+  - `packages.x86_64-linux`: `warp-cloudflare-gui`, `obsidian-plugins`, `vscode-marketplace`,
+    `pond-interface`, `antigravity-cli`, `antigravity-ide`, `atomic-agent`, `atomic-agent-desktop`
     (`nix build .#<name>`), taken from the system's package set so overlays and unfree apply.
   - `formatter`, `checks` and `devShells` exist for **both x86_64-linux and aarch64-darwin**
     (`forEachSystem`, tooling from that system's stable nixpkgs). Each machine runs its own.
@@ -685,6 +689,10 @@ Notable choices:
   plugins enabled on Windows (`plugin_manager/modules.json`). The third, Image Reaction
   (`libimage-reaction`), isn't in nixpkgs. The Windows scene collection isn't copied: its sources
   are Windows-only types (`window_capture`, `monitor_capture`, `dshow_input`).
+- `antigravity-cli` (`agy`) and `antigravity-ide.fhs`: this repo's packages (`pkgs/antigravity`, below).
+  Not installed: `antigravity-hub` (the separate agent manager, downloaded 2026-11-25, never run).
+- `atomic-agent`, `atomic-agent-desktop`: this repo's packages, below. Data stays in `~/.atomic-agent`
+  (models, sessions, skills) and `~/.config/Atomic Agent`.
 - `inputs.serein.packages.<system>.default`: Serein, a native Rust Discord client, from its own flake
   (DESIGN §4). Compiles locally on first build and on each `nix flake update serein`.
   Its `postPatch` lowers the hard-coded minimum window size (`MIN_WINDOW_SIZE` in
@@ -838,6 +846,45 @@ for each, and `vscode-utils.extensionsFromVscodeMarketplace` builds them. Versio
 nixpkgs had. Marketplace rather than nixpkgs' `vscode-extensions`: nixpkgs has only 12 of the 42,
 most older than on Windows (C# Dev Kit 3.10 vs 3.40), and the FHS build runs the marketplace
 binaries as they are. `nix build .#vscode-marketplace` fetches and unpacks all of them.
+
+## `pkgs/antigravity/`
+
+Google's Antigravity CLI (`agy`) and Antigravity IDE, at the versions in `sources.json`. `update.sh`
+asks the apps' own update servers for the latest release and rewrites that file (OPERATIONS, "Common
+tasks"). Packaged here rather than from nixpkgs because nixpkgs trails far behind (on 2026-11-29
+unstable had `agy` 1.5.3 and the IDE 2.5.5, while the hand installs had already written their data
+with 1.5.19 and 2.9.0), and rather than from [jacopone/antigravity-nix](https://github.com/jacopone/antigravity-nix)
+because its `agy` still updates itself, its IDE defaults to Google Chrome, and its update bot was
+stuck that week. Its extension patch (below) is the same idea.
+
+| Part | Why |
+|---|---|
+| `cli.nix` | The release tarball's binary, patched with `autoPatchelfHook` (as nixpkgs does), in `lib/antigravity-cli/` behind a wrapper. |
+| `AGY_CLI_DISABLE_AUTO_UPDATE=true` | Otherwise `agy` replaces its own binary in the background (it did in `~/.local/bin`), which fails in the read-only store. With it, its log says "Auto-update disabled via environment variable"; without it, a copy of 1.5.19 replaced itself with 1.5.20 (checked 2026-11-29). |
+| `ide.nix` | nixpkgs' `antigravity-ide` recipe (`buildVscode`, so it's built from `pkgs.unstable`, where `buildVscode` is) with the version from `sources.json`; installed as `.fhs` like VS Code. Its updater is off (no `updateUrl` in `product.json`). The FHS wrapper links Chromium to `/opt/google/chrome/chrome` for the browser agent. Data: `~/.config/Antigravity IDE`, `~/.antigravity-ide`, as the AppImage had them. |
+| agy extension patch | The IDE's agy extension downloads its own `agy` into `~/.gemini/bin` (it did: 280 MB, run only thanks to nix-ld). `postPatch` makes both of its lookups (`binaryAcquirer`, `getInstalledTargetPath`) return `antigravity-cli`'s `agy`, and fails the build unless both were patched, so an upstream change can't slip by. |
+
+## `pkgs/atomic-agent/package.nix`
+
+[Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent)'s CLI (MIT), from the release tarball
+`atomic-agent-linux-x64.tar.gz`, as upstream's `curl | sh` installer would put it in `~/.local/bin`.
+
+| Part | Why |
+|---|---|
+| Prebuilt, not from source | It's a Node single-executable app (the JavaScript appended to a `node` binary) with prebuilt native modules (better-sqlite3, keyring) and a pinned ripgrep. `autoPatchelfHook` + `stdenv.cc.cc.lib` (libstdc++, libgcc_s, libatomic) make them run; the musl keyring module is deleted (nothing provides musl's libc). |
+| `dontStrip` | Stripping would cut off the appended app. `versionCheckHook` runs the patched binary (`atomic-agent 0.10.0`). |
+| `lib/atomic-agent/` + wrapper | It finds `grammars/`, `node_modules/`, `starter-skills/` and `vendor/rg` next to its own executable (`process.execPath`), so they're copied together; `bin/atomic-agent` and `bin/atag` (its short alias) are the wrapper. |
+| `ATOMIC_AGENT_UPDATE_CHECK_ON_STARTUP=0` | No update check at start; its parser takes anything but `1/true/yes/on` as off. `atomic-agent update` would install into `~/.local/bin` again: update the version and hash here instead. |
+| `ATOMIC_AGENT_BROWSER_EXECUTABLE_PATH` = Chromium | Its browser tools look for Chrome, Edge, Brave or Chromium; pointed at the same Chromium as `programs.chromium`. `--set-default`, so setting it in the shell still wins. |
+
+## `pkgs/atomic-agent-desktop/package.nix`
+
+Atomic Agent's desktop app (Electron), from the `Atomic-Agent-<version>-x86_64.AppImage` release
+asset (tag `desktop-v<version>`), through `appimageTools.wrapType2`. It starts its own bundled agent
+and llama.cpp (`resources/agent`, `resources/core`), which run because the wrapper is an FHS
+environment. The launcher (`atomic-agent-desktop.desktop`, *Atomic Agent*) and icons come from the
+AppImage; `Exec=AppRun` is pointed at the wrapper. It doesn't update itself: the AppImage updater
+needs `$APPIMAGE`, which the wrapper doesn't set. Bump `version` and `hash` by hand.
 
 ## `pkgs/pond-interface/package.nix`
 

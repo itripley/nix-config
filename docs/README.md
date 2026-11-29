@@ -153,6 +153,7 @@ with `scripts/bootstrap.sh` ([OPERATIONS.md](OPERATIONS.md#setting-up-a-new-mach
 | 2026-11-24 | kitty: TX-02, as in WezTerm | `dotfiles/kitty/font.conf`, `home/pond` |
 | 2026-11-24 | kitty: a bit less blur (opacity 0.70 → 0.78) | `dotfiles/kitty/backgrounds.conf` |
 | 2026-11-24 | kitty: each tab has its own background; the Alt keys change only that tab | `dotfiles/kitty/tab_backgrounds.py`, [VERIFICATION.md](VERIFICATION.md#kitty-tab-backgrounds-2026-11-24) |
+| 2026-11-29 | Antigravity CLI + IDE and Atomic Agent (CLI + desktop) declared, replacing hand installs in `~/.local/bin` and AppImages; DiscordChatExporter (switched 2026-11-25, never committed) removed | `home/olivia/apps.nix`, `pkgs/antigravity`, `pkgs/atomic-agent*`, [VERIFICATION.md](VERIFICATION.md#ai-agents-declared-2026-11-29) |
 
 ## Conventions
 
