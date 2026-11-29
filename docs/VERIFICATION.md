@@ -152,7 +152,7 @@ Things found along the way:
 - **FilmCraft is behind upstream.** artcraft-nix's `versions.json` stops at FilmCraft 0.4.0, while
   upstream (storytold/filmcraft) is on 0.18.0. PhotoCraft is current (0.21.0). The flake's daily job
   only adds a release after it builds and passes a library check, so newer FilmCraft releases are
-  probably failing that check. `nix flake update artcraft` picks them up once it passes them. If it
+  probably failing that check. `tack update artcraft` picks them up once it passes them. If it
   stays stuck, the alternative is packaging the upstream AppImage directly.
 - artcraft-nix's module would install all seven ArtCraft apps by default; `apps = [ … ]` limits it.
   It also sets `fonts.fontDir.enable` and a tmpfiles link `/usr/share/fonts` →
@@ -582,6 +582,10 @@ All 15 flake inputs became tack pins (DESIGN §4), plus a `tack` pin for the too
   +2 paths, +7.5 MiB.
 - `nix flake check` takes about 30 s, before and after (measured on both trees just now; the 26 s
   in CLAUDE.md is older).
+- **`third-party` group** (added after the move): `tack look third-party` and `tack tree
+  third-party` list the 8 pins, `tack look --exclude third-party` the other 8, and the lock didn't
+  change. Desktop, WSL and the three homes have the same `drvPath` as before; the Mac only its
+  revision string (nix-diff).
 - Not checked yet: a real update moving a pin (none was moved), CI on GitHub (runs on the next
   push), tack downloading from the cache rather than building (the Mac's switch, below).
 
@@ -591,7 +595,7 @@ The Mac's checks are in [MACOS.md](MACOS.md#checked); all of them are done.
 
 | Area | How |
 |---|---|
-| tack (after `nh os switch`; Mac: `git pull`, `darwin-rebuild switch`) | The desktop already has `tack-2.0.0` in its store (the scratch build is the same path), so its switch fetches nothing. The Mac's switch should download it from `cache.manic.systems` instead of compiling it (`copying path … from 'https://cache.manic.systems'`). Then in `~/nix-config`: `tack --version` → 2.0.0, `tack look` lists all 16 pins without errors, `tack tree` shows the locked revs, and `tack <Tab>` completes in fish. On the Mac, `tack look` there too. Push first so CI checks both systems on GitHub. |
+| tack (after `nh os switch`; Mac: `git pull`, `darwin-rebuild switch`) | Desktop switched 2026-11-29: the running system is exactly the `ed85285` build and `tack --version` is 2.0.0 (the cache's store path); still to try there: `tack <Tab>` in fish. The desktop already has `tack-2.0.0` in its store (the scratch build is the same path), so its switch fetches nothing. The Mac's switch should download it from `cache.manic.systems` instead of compiling it (`copying path … from 'https://cache.manic.systems'`). Then in `~/nix-config`: `tack --version` → 2.0.0, `tack look` lists all 16 pins without errors, `tack tree` shows the locked revs, and `tack <Tab>` completes in fish. On the Mac, `tack look` there too. Push first so CI checks both systems on GitHub. |
 | Desktop after the rename to `nix-config` | ✅ Done 2026-11-14: `NH_FLAKE` is the new path (Plasma's environment too), `~/nixos-config` removed. `nh os switch` (until then `NH_FLAKE` is the old `~/nixos-config`, a symlink to the new folder, so nh still finds the repo). Then log out and back in: session variables come from `/etc/set-environment` once per login, so terminals opened before that keep the old value. Then `echo $NH_FLAKE` → `/home/olivia/nix-config`, and `readlink -f ~/.config/nvim` ends in `nix-config/home/olivia/dotfiles/nvim`. Then `rm ~/nixos-config` (only the symlink) and check that nvim, WezTerm and fastfetch still load their configs. nix-diff before the switch: only the checkout path changes (nh's variable, the dotfile, font, theme and wallpaper links, the login-art message). |
 | Desktop after the any-machine restructure | ✅ Checked 2026-11-14: `openrgb-colors` succeeded, `/mnt/windows` opens, RTC in local TZ, Rei login screen and a model running on the GPU (Olivia); Ollama's log finds the RX 7800 XT through ROCm (gfx1101). `nh os switch`. The diff lists no packages added or removed (order only, above). Then: `systemctl status openrgb-colors` ran, `/mnt/windows` opens, `timedatectl` shows `RTC in local TZ: yes`, `ollama ps` still uses the GPU, the login screen still has the Rei background. |
 | tidal-hifi `--no-sandbox` wrapper | ✅ Checked by Olivia 2026-11-14; `--no-sandbox` on the process, no coredumps since the switch. `nh os switch`, quit tidal-hifi (tray too: `pkill -f share/tidal-hifi`) and start it again. The TIDAL home page loads, a track plays, and `coredumpctl list tidal-hifi --since -5min` shows no new dumps. `pgrep -af tidal-hifi` shows `--no-sandbox` on the main process. |

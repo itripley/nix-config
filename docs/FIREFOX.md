@@ -89,7 +89,7 @@ What it does, in order:
 2. **Version guard:** compares `LastVersion` in the Windows `compatibility.ini` with
    `firefox --version` and **refuses if Windows used a newer Firefox**. Opening a profile with an
    older Firefox can damage it. Firefox normally refuses on its own, but the nixpkgs wrapper sets
-   `MOZ_ALLOW_DOWNGRADE=1`, which turns that protection off. Fix: `nh os switch --update`.
+   `MOZ_ALLOW_DOWNGRADE=1`, which turns that protection off. Fix: `tack update nixpkgs`, then `nh os switch`.
    (`SKIP_VERSION_CHECK=1` overrides; don't.)
 3. **Clean-shutdown hint:** warns if `sessionstore.jsonlz4` is missing (open tabs may not restore).
 4. **Backup:** if Firefox already created data here (e.g. it was launched once), the directory is

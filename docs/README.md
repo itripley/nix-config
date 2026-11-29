@@ -9,73 +9,48 @@ choice was made, so the config can be maintained without re-deriving any of it.
 | Doc | Read it when you want to know… |
 |---|---|
 | [INVENTORY.md](INVENTORY.md) | what was found on the Windows machine (hardware, disks, network, apps, dotfiles) and how it was gathered. This is the evidence behind every decision. |
-| [DESIGN.md](DESIGN.md) | why the overall shape is what it is: dual-boot target, disk layout, boot loader, flake inputs, stable vs unstable, home-manager, repo structure |
+| [DESIGN.md](DESIGN.md) | why the overall shape is what it is: dual-boot target, disk layout, boot loader, inputs and pinning (tack), stable vs unstable, home-manager, repo structure |
 | [MODULES.md](MODULES.md) | what each file and setting does, and why it's there |
 | [MIGRATION.md](MIGRATION.md) | where every Windows app went: same app, Linux replacement, or stays on Windows |
 | [FEDORA.md](FEDORA.md) | what was taken from the old Fedora 43 install (theme, tiling, apps), the conflicts with the Windows-based setup and how each was decided |
 | [FIREFOX.md](FIREFOX.md) | how the Firefox profile (extensions + their data, Sidebery, themes, userChrome) is carried over, and why it's done this way |
 | [VERIFICATION.md](VERIFICATION.md) | how the config was checked before install, what broke during and after the install and how it was fixed, what was checked on the real machine, and what is still to check by hand |
+| [POND.md](POND.md) | how the second desktop (niri with Pond's interface) came from Butterfly's Pond distro to NixOS, step by step, with links to the details |
 | [MACOS.md](MACOS.md) | the MacBook (`macbook-olivia`, nix-darwin): what was on it, where each app and setting went, progress, what stays manual |
 | [OPERATIONS.md](OPERATIONS.md) | day-to-day use (rebuild, update, add apps, roll back), keyboard shortcuts, VPN toggles (NetBird/WARP), theme upkeep, troubleshooting, and leftover data from removed apps |
 
 Installation steps are in the top-level [README](../README.md); a new machine of any kind is set up
 with `scripts/bootstrap.sh` ([OPERATIONS.md](OPERATIONS.md#setting-up-a-new-machine)).
 
-## Status (2026-11-10)
+## Status (2026-11-29)
 
-- **Renamed to `nix-config` (2026-11-10):** the GitHub repo is `itripley/nix-config` (GitHub
-  redirects the old name), and the desktop's checkout is `~/nix-config`, with `~/nixos-config` left
-  as a symlink to it until the desktop has switched. The Mac still has to move its checkout:
-  [VERIFICATION.md](VERIFICATION.md#still-to-check-by-hand).
-- **Any-machine deploy committed and pushed (`eb1d172`, 2026-11-10), not switched yet.** Hosts are folders
-  in `hosts/`; new: `hosts/wsl` (NixOS-WSL), standalone home-manager for other distros and locked
-  Macs, and `scripts/bootstrap.sh` / `bootstrap.ps1`. Desktop and Mac evaluate to the same
-  packages (nix-diff: order only, plus the Mac's revision string). Every target evaluates and the
-  standalone Linux home builds. None of the new paths has run on a real machine yet:
-  [VERIFICATION.md](VERIFICATION.md#any-machine-deploy-2026-11-10).
-- **Review fixes switched on both machines (2026-11-10, `d2fbf68`), and the hand checks passed.**
-  The Mac now runs weekly garbage collection and store optimisation, and mise is gone from zsh.
-  Both machines use git `user.name` `olivia`. Afterwards, the desktop was running exactly that
-  commit's build. Details: [MACOS.md](MACOS.md#checked) step 13.
-- **MacBook migrated (2026-11-10):** `darwinConfigurations.macbook-olivia` is switched to, now at
-  the review fixes (`d2fbf68`). It covers the hostname, Nix management, home-manager, CLI tools, shell/git/ssh/neovim/WezTerm,
-  Homebrew (declared, then cleaned up), macOS defaults, Touch ID sudo and fonts. All the steps are
-  done, and CI checks the Mac on `macos-latest`. What stays manual:
+Earlier states are in the History table below; this is where things stand now.
+
+- **Desktop** (`desktop-olivia`): installed on the Samsung 850 EVO, dual-booting Windows 11, in
+  daily use. Switched on 2026-11-29 to `ed85285` (inputs as tack pins); the running system is
+  exactly that build. Everything before it is in use too: niri + Pond as a second desktop
+  (DESIGN §13, [POND.md](POND.md)), the AI agents as packages, YACReader.
+- **Inputs are tack pins** since 2026-11-29 (DESIGN §4): `.tack/pins.toml`, updated with
+  `tack look -v` / `tack update <pin>`. Same revisions as the old `flake.lock`. Pins outside NixOS
+  and nix-community are the `third-party` group.
+- **MacBook** (`macbook-olivia`, nix-darwin): last recorded switch 2026-11-14 (the any-machine
+  restructure and the rename). It still needs `git pull` and a switch for the later shared changes
+  (fastfetch 2026-11-24, tack 2026-11-29); hand checks in
+  [VERIFICATION.md](VERIFICATION.md#still-to-check-by-hand). What stays manual:
   [MACOS.md](MACOS.md#stays-manual).
-- **Desktop switched to `main` and rebooted (2026-11-10).** That includes the shared modules
-  (`home/shared/`), the Fedora login screen (SilentSDDM), Fedora's power settings, Breeze for GTK apps
-  and the Windows settings sweep. Olivia checked the fish greeting, git, ssh, Neovim, the login
-  screen, the power settings and the GTK theme. The sweep's own hand checks (mpv, plex-mpv-shim, OBS,
-  Chromium, RGB) are still open in [VERIFICATION.md](VERIFICATION.md#still-to-check-by-hand).
-- **Installed** on the Samsung 850 EVO and in daily use; `hardware-configuration.nix` is the generated one.
+- **Any other machine:** `scripts/bootstrap.sh` / `bootstrap.ps1`, `hosts/wsl` and the standalone
+  homes evaluate, but none of those paths has run on a real machine yet
+  ([VERIFICATION.md](VERIFICATION.md#still-to-check-by-hand)).
 - Every app from the original lists builds. Upstream build failures are patched in
-  `overlays/build-fixes.nix` ([VERIFICATION.md](VERIFICATION.md#first-real-build-2026-11-08)).
-- Done after first boot: SSH keys, WezTerm (package + wallpapers), Firefox profile migration,
-  plex-mpv-shim `allow_http`, Adaptive Sync, NetBird on the self-hosted server (exit node off),
-  WARP registered, tray toggles for both, and the old **Fedora** setup (theme, Krohnkite, Ulauncher (now Vicinae),
-  apps; [FEDORA.md](FEDORA.md)).
-- The 2026-11-09 app changes (PhotoCraft + FilmCraft, Claude Desktop, 44 apps removed) are
-  **switched to**; the running system was byte-identical to that commit's build. Their hand checks
-  are in [VERIFICATION.md](VERIFICATION.md#app-changes-2026-11-09).
-- **Audit fixes (2026-11-09) are committed, booted and in use:** the one-time root steps were done,
-  and the kernel command line has `amdgpu.ppfeaturemask`. The hand checks are in
-  [VERIFICATION.md](VERIFICATION.md#audit-2026-11-09).
-- **Everything after the audit is committed, booted and in use** (`45b44c5`…`cb317e2`: Vicinae,
-  Obsidian, VS Code extensions, TX-02, WezTerm tabs, the Serein patch, the idle-static fix). After the
-  2026-11-09 reboot the running system was exactly that commit's build, and `power_save` is `0`.
-- **The desktop worked in parallel with the Mac on 2026-11-10.** Its uncommitted work went on a
-  `desktop-wip` branch, was merged on the Mac (`07f7a8b`) and pulled as a fast-forward. The branch
-  is deleted. How to avoid it next time: [OPERATIONS.md](OPERATIONS.md#working-from-two-machines).
-- The Windows sweep's hand steps for plex-mpv-shim, Pear Desktop and Claude Code are done; Prism is
-  left ([OPERATIONS.md](OPERATIONS.md#settings-copied-from-windows-by-hand)).
-- **Open: audio routing doesn't work.** As of 2026-11-09 Olivia can't get the routing she wants out of
-  the Game/Music/Chat sinks, EasyEffects, linuxmeeter (since uninstalled) and qpwgraph together. Observed state and next
-  steps: [VERIFICATION.md](VERIFICATION.md#audio-routing-not-working-2026-11-09).
-- **Obsidian (2026-11-09) works:** LiveSync pulled the vault, plugins and settings in place.
-- `vicinae.service` no longer restart-loops: after the reboot it's active with 0 restarts and
-  `vicinae ping` answers.
-- Open: the `github-artlivia` deploy key is rejected by GitHub; a few hand checks
-  ([VERIFICATION.md](VERIFICATION.md#still-to-check-by-hand)); remaining app logins (Steam, Bitwarden, …).
+  `overlays/build-fixes.nix`. CI runs `nix flake check` on Linux and macOS on every push.
+- **Open:**
+  - Audio routing doesn't do what Olivia wants (as of 2026-11-09):
+    [VERIFICATION.md](VERIFICATION.md#audio-routing-not-working-2026-11-09).
+  - The `github-artlivia` deploy key is rejected by GitHub (as of 2026-11-08).
+  - Prism Launcher's instances from Windows aren't copied yet
+    ([OPERATIONS.md](OPERATIONS.md#settings-copied-from-windows-by-hand)); remaining app logins
+    (Steam, Bitwarden, …).
+  - The hand checks in [VERIFICATION.md](VERIFICATION.md#still-to-check-by-hand).
 
 ## History
 
@@ -155,7 +130,9 @@ with `scripts/bootstrap.sh` ([OPERATIONS.md](OPERATIONS.md#setting-up-a-new-mach
 | 2026-11-24 | kitty: each tab has its own background; the Alt keys change only that tab | `dotfiles/kitty/tab_backgrounds.py`, [VERIFICATION.md](VERIFICATION.md#kitty-tab-backgrounds-2026-11-24) |
 | 2026-11-29 | Antigravity CLI + IDE and Atomic Agent (CLI + desktop) declared, replacing hand installs in `~/.local/bin` and AppImages; DiscordChatExporter (switched 2026-11-25, never committed) removed | `home/olivia/apps.nix`, `pkgs/antigravity`, `pkgs/atomic-agent*`, [VERIFICATION.md](VERIFICATION.md#ai-agents-declared-2026-11-29) |
 | 2026-11-29 | YACReader back (comics), plus `unar` so Okular opens .cbr | `home/olivia/apps.nix`, [MIGRATION.md](MIGRATION.md) |
-| 2026-11-29 | Inputs moved from flake inputs to tack pins (`.tack/`): same URLs, follows and revs (every machine's `drvPath` unchanged; the Mac's differs only in its revision string). tack 2.0.0 installed on every machine from its own pin, with cache.manic.systems as a substituter. Updates are now `tack look -v` / `tack update <pin>` / `tack undo`. Not switched yet | DESIGN §4, `.tack/`, [VERIFICATION.md](VERIFICATION.md#inputs-moved-to-tack-2026-11-29) |
+| 2026-11-29 | Inputs moved from flake inputs to tack pins (`.tack/`): same URLs, follows and revs (every machine's `drvPath` unchanged; the Mac's differs only in its revision string). tack 2.0.0 installed on every machine from its own pin, with cache.manic.systems as a substituter. Updates are now `tack look -v` / `tack update <pin>` / `tack undo`. Desktop switched the same day (running exactly the `ed85285` build); the Mac not yet | DESIGN §4, `.tack/`, [VERIFICATION.md](VERIFICATION.md#inputs-moved-to-tack-2026-11-29) |
+| 2026-11-29 | Docs: stale spots fixed after the move to tack (Pond's launcher, Vicinae, the Firefox downgrade fix, check times), Status rewritten for today, and POND.md, the story of the second desktop | [POND.md](POND.md) |
+| 2026-11-29 | `third-party` tack group: the 8 pins not from NixOS or nix-community, so `tack look -v third-party` reviews them in one go and `tack update --exclude third-party` updates the rest. Builds unchanged | `.tack/pins.toml`, DESIGN §4, OPERATIONS.md |
 
 ## Conventions
 

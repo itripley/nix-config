@@ -90,7 +90,7 @@ machine. Edit them in place; no switch is needed. The checkout therefore has to 
 ```sh
 nix fmt                 # nixfmt over every .nix file except the generated hardware configs
 nix flake check         # evaluates every machine and home for this system, plus statix, deadnix, nixfmt
-                        # (~26 s on the desktop, ~40 s on the Mac; CI runs it on Linux and macOS)
+                        # (~30 s on the desktop, ~40 s on the Mac; CI runs it on Linux and macOS)
 nix develop             # nixfmt-tree, statix, deadnix, nvd, nil
 
 # What a switch would change, without activating anything
@@ -386,7 +386,7 @@ Then in PowerShell, so that olivia becomes the default user (NixOS-WSL's documen
 | | |
 |---|---|
 | [docs/README.md](docs/README.md) | index, current status and history |
-| [docs/DESIGN.md](docs/DESIGN.md) | why: dual boot, disk layout, boot, flake inputs, home-manager, the Mac (§11), any machine (§12) |
+| [docs/DESIGN.md](docs/DESIGN.md) | why: dual boot, disk layout, boot, inputs and pinning (tack), home-manager, the Mac (§11), any machine (§12) |
 | [docs/MODULES.md](docs/MODULES.md) | every file and setting, what it does and why |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | how-tos: new machines, two-machine workflow, shortcuts, VPN toggles, theme, troubleshooting |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | how each change was checked, what broke and was fixed, what's still to check by hand |

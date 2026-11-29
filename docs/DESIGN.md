@@ -96,9 +96,15 @@ groups, tag following, patches that drop out once their PR lands, and `tack dedu
   the repo, so a new tack release only changes how pins evaluate once `.tack/default.nix` changes,
   which shows in the diff. A newer CLI warns that it's out of date (`tack init --resolver` refreshes
   it) and only rewrites it by itself when a pin uses a feature it lacks.
+- **The `third-party` group:** every pin not from NixOS or nix-community (nix-flatpak, Serein,
+  Claude Desktop, ArtCraft, Vicinae, pond-launcher, SilentSDDM, tack) has `group = "third-party"`.
+  It makes §8's "look before updating" one command (`tack look -v third-party`), lets the trusted
+  inputs update alone (`tack update --exclude third-party`), and keeps the list in the pins file
+  rather than only in docs. It's only a label: no `[groups.third-party]` defaults, since these pins
+  follow different nixpkgs (or none). Builds are unchanged by it.
 - **Not used (yet):** `[all_follow]` would map every input named `nixpkgs` to one pin, but this repo
   has two channels (stable, unstable) and two inputs that must keep their own (Vicinae, tack), so
-  per-pin `follows` stays. No groups, signers or patches either.
+  per-pin `follows` stays. No signers or patches either.
 
 **Unfree / insecure:** `allowUnfree = true` (Steam, Resolve, VS Code, Plex, …). One insecure package
 is permitted, `openssl-1.1.1w`, because **Sublime Text 4 still links the end-of-life OpenSSL 1.1**.
@@ -164,7 +170,8 @@ Order of preference for every Windows app:
 3. **A third-party flake** when the app has a maintained Nix packaging outside nixpkgs (Serein,
    Claude Desktop, ArtCraft, Vicinae; §4). Each one is a tack pin (`.tack/pins.toml`), and its nixpkgs follows ours
    (or our unstable), except Vicinae's, which keeps its own to hit its binary cache. These flakes are outside code that runs at build time, so `tack update
-   <name>` only after a look at what changed (`tack look -v <name>`). Prefer flakes that repackage the vendor's own
+   <name>` only after a look at what changed (`tack look -v <name>`). They're the `third-party`
+   group in `.tack/pins.toml` (§4). Prefer flakes that repackage the vendor's own
    release files pinned by hash (Claude Desktop, ArtCraft) or build from source (Serein).
 4. **Flatpak** when it exists for Linux but isn't packaged in nixpkgs or a flake. (None at the moment.)
 5. **AppImage** (binfmt enabled, so they run directly) for one-off downloads like Helium or chaiNNer.
@@ -375,6 +382,8 @@ bus ids by hand), non-x86_64 NixOS PCs, and native Windows apps (Nix doesn't run
 
 ## 13. Second desktop: niri + Pond, next to Plasma
 
+The whole story, step by step: [POND.md](POND.md).
+
 Olivia wanted a second desktop that can't affect Plasma: niri, set up exactly like Butterfly's
 Pond distro. Pond's niri config is a thin layer over its Quickshell shell (wallpaper, sidebar,
 lock screen, volume/brightness keys), so "Pond's niri config" means the whole
@@ -393,8 +402,8 @@ lock screen, volume/brightness keys), so "Pond's niri config" means the whole
 - **Pond's files laid out as Pond lays them out.** The "shell" layer stays read-only in the store
   and follows updates; the personal `cfg/*.kdl` files are seeded once, because Pond's settings
   app edits them.
-- **Pond's launcher under niri, upstream Vicinae in Plasma.** Pond's is a fork of it, as a flake
-  input pinned to the commit Pond ships.
+- **Pond's launcher under niri, upstream Vicinae in Plasma.** Pond's is a fork of it, as a tack pin
+  (`pond-launcher`) at the commit Pond ships.
 - **Pond's look, not its identity (2026-11-24).** This is NixOS, so what presented itself as Pond
   (logo, version, links, manual) or only worked with Pond's package manager was replaced, and the
   look, the themes and the keys stayed. Olivia chose this over forking the shell or using another

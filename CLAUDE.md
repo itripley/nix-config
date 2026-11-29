@@ -40,14 +40,14 @@ The full reasoning is in `docs/`. Read the relevant doc before changing an area:
 | Package written for this repo | `pkgs/<name>/package.nix` + a line in `overlays/packages.nix` + `packages` in `flake.nix` |
 | Upstream build failure | `overlays/build-fixes.nix`, never comment the app out for good |
 | Unfree / insecure allowances | `nixpkgsConfig` in `flake.nix` (shared by stable and unstable) |
-| New input (flake or source) | `[inputs.<name>]` in `.tack/pins.toml` (or `tack add`), `tack update <name>`, `git add .tack`; used as `inputs.<name>` |
+| New input (flake or source) | `[inputs.<name>]` in `.tack/pins.toml` (or `tack add`), `tack update <name>`, `git add .tack`; used as `inputs.<name>`. Not from NixOS or nix-community: add `group = "third-party"` |
 
 ## Commands
 
 Safe to run any time:
 
 ```sh
-nix flake check   # ~26 s: evaluates every Linux host and home (every .drv) + statix, deadnix, nixfmt. CI runs the same (and the Macs on macOS).
+nix flake check   # ~30 s: evaluates every Linux host and home (every .drv) + statix, deadnix, nixfmt. CI runs the same (and the Macs on macOS).
 nix fmt           # nixfmt over every .nix except hardware-configuration.nix and .tack/default.nix
 tack look         # what's new upstream for every pin (-v <pin>: its commits); writes nothing
 nix develop       # nixfmt-tree, statix, deadnix, nvd, nil
@@ -115,8 +115,9 @@ their own `Docs: …` commit. Never push.
   read or print `/etc/nixos/smb-secrets`, `~/.ssh`, or the Firefox profile.
 - Keep `nix.settings.trusted-users` root-only. Adding `@wheel` is a passwordless path to root.
 - No `tack update` of everything (the inputs are tack pins in `.tack/`, DESIGN §4). Update one
-  named pin only when asked (`tack update <pin>`). For third-party flakes (serein, claude-desktop,
-  artcraft, vicinae, tack), show their new commits first (`tack look -v <pin>`).
+  named pin only when asked (`tack update <pin>`). For the pins in the `third-party` group
+  (`tack tree third-party` lists them), show their new commits first (`tack look -v <pin>`, or
+  `tack look -v third-party` for all). Don't `tack update third-party` as a whole unless asked.
 - Never `git add -f` the gitignored art (`home/olivia/themes/art/`,
   `home/olivia/dotfiles/wezterm/backdrops/`). It's third-party and is not republished.
 - No `--impure`, `nix-env`, `nix profile install`, `nix-channel`, or garbage collection.

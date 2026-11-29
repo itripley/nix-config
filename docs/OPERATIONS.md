@@ -12,7 +12,7 @@ git add -A && git commit -m "…"  # record it
 - `nh os switch` = `nixos-rebuild switch --flake ~/nix-config#desktop-olivia`, with a readable diff
   of what changed. `nh os boot` applies at next boot instead (safer for kernel/driver changes).
 - **New files must be `git add`ed** before rebuilding, or the flake won't see them.
-- `nix flake check` (≈26 s) evaluates every Linux machine and home (the desktop, WSL, any added
+- `nix flake check` (≈30 s) evaluates every Linux machine and home (the desktop, WSL, any added
   PCs, the standalone homes) and lints the repo; `nix fmt` formats it. CI runs the same check on
   every push, and on macOS for the Macs.
 - From Windows, check edits before rebooting into NixOS: `pwsh -File scripts\verify.ps1`.
@@ -88,12 +88,14 @@ drop `amd.nix`, `login-art.nix` and `./machine.nix` as needed).
 | Add a Flatpak | Add its Flathub ID to `home/olivia/flatpak.nix`. |
 | Run an AppImage | `chmod +x Foo.AppImage && ./Foo.AppImage` (binfmt handles it). |
 | See what's new upstream | `tack look` (every pin, nothing written), `tack look -v <pin>` for its new commits. Pins live in `.tack/pins.toml`, the lock in `.tack/pins.lock.json` (DESIGN §4). Without a token GitHub allows 60 API requests an hour, so a second `tack look` soon after shows `unverified` and `no usable credentials`; `GH_TOKEN=$(gh auth token) tack look` uses gh's login for that one command. |
+| Review third-party inputs | `tack look -v third-party`: new commits of every pin in the group (Serein, Claude Desktop, ArtCraft, Vicinae, pond-launcher, SilentSDDM, nix-flatpak, tack). Then `tack update <pin>` for the ones that look fine. |
+| Update the trusted inputs only | `tack update --exclude third-party` (nixpkgs, home-manager, plasma-manager, disko, nix-darwin, NixOS-WSL), then `nh os switch`. |
 | Update everything | `tack update` (rewrites `.tack/pins.lock.json`), then `nh os switch`. Commit the new lock. `nh os switch --update` no longer updates anything: the flake has no inputs. |
 | Update one input | `tack update home-manager`, then `nh os switch`. `home-manager`, `nixpkgs-unstable` and `tack` are shared with the Mac, so switch it too. |
-| Update Claude Desktop / ArtCraft / Serein / Vicinae | `tack look -v claude-desktop` (or `artcraft`, `serein`, `vicinae`) to read the new commits first (DESIGN §8), then `tack update claude-desktop` and `nh os switch`. |
+| Update Claude Desktop / ArtCraft / Serein / Vicinae | `tack look -v claude-desktop` (or `artcraft`, `serein`, `vicinae`; or the whole group, above) to read the new commits first (DESIGN §8), then `tack update claude-desktop` and `nh os switch`. |
 | Undo a pin change | `tack undo` (again to go further back; `tack undo --list` shows the history, `tack redo` reapplies). The history is per machine (`~/.local/state/tack`); after a pull, use `git checkout <commit> -- .tack/pins.lock.json`. |
 | Hold an input back | `tack freeze <pin>`: `tack update` skips it, `tack update <pin>` still moves it (and keeps it frozen at the new rev). `tack unfreeze <pin>` lets it move again. |
-| Add or remove an input | `tack add <name> <url>` / `tack rm <name>`, or edit `.tack/pins.toml` (add `follows = { nixpkgs = "nixpkgs" }` where it should share ours) and run `tack update <name>`. Then use it as `inputs.<name>` and `git add .tack`. |
+| Add or remove an input | `tack add <name> <url>` / `tack rm <name>`, or edit `.tack/pins.toml` (add `follows = { nixpkgs = "nixpkgs" }` where it should share ours) and run `tack update <name>`. Then use it as `inputs.<name>` and `git add .tack`. If it's not from NixOS or nix-community, add `group = "third-party"`. |
 | Update tack itself | `tack update tack` moves it to the newest release tag. If the new CLI says the resolver is out of date, `tack init --resolver`; review the `.tack/default.nix` diff and compare the desktop's `drvPath` before and after. |
 | Add another ArtCraft app | Add it to `programs.artcraft.apps` in `modules/nixos/desktop.nix`: `vectorcraft`, `designcraft`, `lightcraft`, `effectcraft`, `pdfcraft`. |
 | Pin an ArtCraft version | Use `<app>_<x>_<y>_<z>` in that list, e.g. `"photocraft_0_20_1"`; plain `<app>` is the newest in the lock. |

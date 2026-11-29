@@ -53,12 +53,17 @@ When the kernel has changed, Settings says "Restart recommended".
 - `home/olivia/apps.nix` Add or remove one
 
 ### Updates
+The inputs are tack pins in .tack/pins.toml. Look first, update, then switch.
 
-- `nh os switch --update` Everything
-- `nix flake update name` One input, then switch
+- `tack look` What's new, for every input
+- `tack look -v third-party` New commits of the outside ones
+- `tack update name` One input
+- `tack update --exclude third-party` Only the NixOS ones
+- `tack update` Everything
 
 ### If something breaks
 
+- `tack undo` The inputs before the last update, then switch
 - `sudo nixos-rebuild switch --rollback` Go back one
 
 Older generations are also in the boot menu. Old ones are cleaned up by themselves (10 generations, 14 days).
@@ -71,5 +76,6 @@ Inside ~/nix-config.
 - `home/pond` This desktop
 - `home/olivia/plasma.nix` Plasma
 - `modules/nixos` The system
+- `.tack/pins.toml` Inputs and their versions
 - `home/olivia/dotfiles` kitty, WezTerm, Neovim, this manual
 - `docs/OPERATIONS.md` How to do everything else

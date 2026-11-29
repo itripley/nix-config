@@ -69,7 +69,7 @@ and video-wallpaper plugin (GPL) are code and are committed.
 |---|---|
 | wezterm, zen-browser, git, fish, neovim, lazygit, fastfetch, lutris, steam, obs-studio, docker, cloudflare-warp, dotnet-sdk | already in the config |
 | Flatpaks: Bitwarden, Tidal-hifi, Plexamp, VS Code, Vesktop, LocalSend, Prism Launcher, Plex | already in the config (as nixpkgs packages) |
-| ulauncher | replaced by Vicinae: `vicinae` flake input + `programs.vicinae` (`plasma.nix`), Meta+Space through `hotkeys.commands` → `vicinae toggle` |
+| ulauncher | replaced by Vicinae: `vicinae` input (a tack pin, DESIGN §4) + `programs.vicinae` (`plasma.nix`), Meta+Space through `hotkeys.commands` → `vicinae toggle` |
 | thunar, btop, w3m, gnome-boxes, distrobox, pokemon-colorscripts | `apps.nix` (btop and pokemon-colorscripts are in `home/shared/` since 2026-11-10) |
 | ente (Ente Photos rpm) | `unstable.ente-desktop` (stable's 1.7.22 is pinned to EOL Electron 41) |
 | Flatpaks DistroShelf, Warehouse, High Tide | `distroshelf`, `warehouse`, `high-tide` from nixpkgs |
