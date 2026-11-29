@@ -126,16 +126,22 @@ theme upkeep and the rest of the how-tos are in [docs/OPERATIONS.md](docs/OPERAT
 
 ### Update
 
+The inputs are [tack](https://docs.manic.systems/tack/) pins in `.tack/pins.toml` (DESIGN §4).
 Update one input at a time, then check and compare before switching:
 
 ```sh
-nix flake update home-manager     # or nixpkgs, nixpkgs-darwin, serein, vicinae, …
+tack look                         # what's new upstream, for every pin (writes nothing)
+tack look -v serein               # one pin's new commits
+tack update home-manager          # or nixpkgs, nixpkgs-darwin, serein, vicinae, tack, …
+tack undo                         # put the lock back as it was
 ```
 
 Many inputs are shared: `nixpkgs` moves the desktop, WSL and the Linux homes, `nixpkgs-darwin`
 moves the Macs, and `home-manager` and `nixpkgs-unstable` move every machine. Switch each machine
 that's affected. For third-party flakes (Serein, Claude Desktop, ArtCraft, Vicinae, SilentSDDM,
-NixOS-WSL), read their new commits first. `nh os switch --update` updates every input at once.
+NixOS-WSL), read their new commits first (`tack look -v`). `tack update` with no name updates every
+input at once. `nix flake update` and `nh os switch --update` no longer update anything: the flake
+has no inputs.
 
 ### Roll back
 
@@ -195,7 +201,7 @@ Before starting, in Windows:
 3. **Push any changes**, since the installer clones from GitHub. `pwsh -File scripts\verify.ps1`
    checks that the config evaluates.
 4. **Installer:** the Philips portable SSD has the NixOS graphical ISO on it. Any recent NixOS ISO
-   works, because `nixos-install --flake` uses the nixpkgs pinned in `flake.lock`. The SSD can stay
+   works, because `nixos-install --flake` uses the nixpkgs pinned in `.tack/pins.lock.json`. The SSD can stay
    plugged in: disko only targets the Samsung, by serial.
 
 Boot the USB from the ASUS boot menu (**F8**), connect to the network and open a terminal:

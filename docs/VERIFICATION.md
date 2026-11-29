@@ -560,12 +560,38 @@ Checked before switching, without activating anything. Shell, lock screen and la
 - `AGY_CLI_DISABLE_AUTO_UPDATE=true` checked with copies of the old 1.5.19 binary and a scratch `HOME`: with it the copy stays 1.5.19; without it, it replaces itself with 1.5.20.
 - Removed by hand the same day: `fish_user_paths`, Chrome's `nix profile` entry and `~/.config/google-chrome`, everything in `~/.local/bin`, DiscordChatExporter's `~/.config/discordchatexporter`, the installers in `~/Downloads`, the IDE's downloaded `~/.gemini/bin/agy`. Data kept: `~/.gemini`, `~/.config/antigravity`, `~/.antigravity-ide`, `~/.config/Antigravity IDE`, `~/.atomic-agent`, `~/.config/Atomic Agent`.
 
+## Inputs moved to tack (2026-11-29)
+
+All 15 flake inputs became tack pins (DESIGN §4), plus a `tack` pin for the tool itself.
+- **Baseline first**, at `5e347e5`: `drvPath` of the desktop and WSL toplevels, the three standalone
+  homes (x86_64-linux, aarch64-linux, aarch64-darwin) and the Mac (cross-evaluated on the desktop).
+- **tack 2.0.0** (`393ed43`, the `v2.0.0` tag) built from its repo into the scratchpad for the CLI.
+  Its store path is the one cache.manic.systems serves (narinfo found for x86_64-linux,
+  aarch64-linux and aarch64-darwin), and the one the config now installs.
+- **Locked at the old revs:** `tack init`, then `pins.toml` written by hand (same URLs and
+  `follows` as the flake inputs), each pin `frozen` at its `flake.lock` rev for one `tack update`,
+  then `tack unfreeze`. The lock didn't change on unfreeze (`cmp`). Rev, narHash and `lastModified`
+  identical to `flake.lock` for all 15. `--convert` wasn't used: it copies URLs only, so the
+  first update would have moved everything to the newest commits.
+- **Same builds:** with `flake.nix` reading `import ./.tack` and `flake.lock` emptied (`nix flake
+  lock`), the desktop, WSL and all three homes have byte-identical `drvPath`s. The Mac differs only
+  in `darwin-version.json`'s `configurationRevision` (`5e347e5…-dirty`, the working tree): nix-diff.
+- **Then tack installed** (`home/shared/cli.nix`) and cache.manic.systems added on NixOS and the Mac.
+  `nix flake check` passes (statix needed `ignore` for the generated resolver). The desktop system
+  builds; `nvd diff` against the running system: only `tack 2.0.0` added (+ fish completions),
+  +2 paths, +7.5 MiB.
+- `nix flake check` takes about 30 s, before and after (measured on both trees just now; the 26 s
+  in CLAUDE.md is older).
+- Not checked yet: a real update moving a pin (none was moved), CI on GitHub (runs on the next
+  push), tack downloading from the cache rather than building (the Mac's switch, below).
+
 ## Still to check by hand
 
 The Mac's checks are in [MACOS.md](MACOS.md#checked); all of them are done.
 
 | Area | How |
 |---|---|
+| tack (after `nh os switch`; Mac: `git pull`, `darwin-rebuild switch`) | The desktop already has `tack-2.0.0` in its store (the scratch build is the same path), so its switch fetches nothing. The Mac's switch should download it from `cache.manic.systems` instead of compiling it (`copying path … from 'https://cache.manic.systems'`). Then in `~/nix-config`: `tack --version` → 2.0.0, `tack look` lists all 16 pins without errors, `tack tree` shows the locked revs, and `tack <Tab>` completes in fish. On the Mac, `tack look` there too. Push first so CI checks both systems on GitHub. |
 | Desktop after the rename to `nix-config` | ✅ Done 2026-11-14: `NH_FLAKE` is the new path (Plasma's environment too), `~/nixos-config` removed. `nh os switch` (until then `NH_FLAKE` is the old `~/nixos-config`, a symlink to the new folder, so nh still finds the repo). Then log out and back in: session variables come from `/etc/set-environment` once per login, so terminals opened before that keep the old value. Then `echo $NH_FLAKE` → `/home/olivia/nix-config`, and `readlink -f ~/.config/nvim` ends in `nix-config/home/olivia/dotfiles/nvim`. Then `rm ~/nixos-config` (only the symlink) and check that nvim, WezTerm and fastfetch still load their configs. nix-diff before the switch: only the checkout path changes (nh's variable, the dotfile, font, theme and wallpaper links, the login-art message). |
 | Desktop after the any-machine restructure | ✅ Checked 2026-11-14: `openrgb-colors` succeeded, `/mnt/windows` opens, RTC in local TZ, Rei login screen and a model running on the GPU (Olivia); Ollama's log finds the RX 7800 XT through ROCm (gfx1101). `nh os switch`. The diff lists no packages added or removed (order only, above). Then: `systemctl status openrgb-colors` ran, `/mnt/windows` opens, `timedatectl` shows `RTC in local TZ: yes`, `ollama ps` still uses the GPU, the login screen still has the Rei background. |
 | tidal-hifi `--no-sandbox` wrapper | ✅ Checked by Olivia 2026-11-14; `--no-sandbox` on the process, no coredumps since the switch. `nh os switch`, quit tidal-hifi (tray too: `pkill -f share/tidal-hifi`) and start it again. The TIDAL home page loads, a track plays, and `coredumpctl list tidal-hifi --since -5min` shows no new dumps. `pgrep -af tidal-hifi` shows `--no-sandbox` on the main process. |

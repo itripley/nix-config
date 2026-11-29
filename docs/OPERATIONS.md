@@ -27,7 +27,7 @@ both, so work done on one has to reach the other through GitHub:
 
 - **Before editing:** `git pull` (or at least `git status`, to spot work left uncommitted there).
 - **After a change works:** commit and push, so the other machine's next pull is a fast-forward.
-- **Switch both** after a change in `home/shared/`, `flake.nix` or `flake.lock`. The Mac's
+- **Switch both** after a change in `home/shared/`, `flake.nix` or `.tack/` (the pins). The Mac's
   `nix flake check` doesn't cover the desktop, and the desktop's doesn't cover the Mac; CI runs
   both on every push.
 - **`lazy-lock.json` is shared.** LazyVim on either machine rewrites
@@ -87,9 +87,14 @@ drop `amd.nix`, `login-art.nix` and `./machine.nix` as needed).
 | Try an app without installing | `nix shell nixpkgs#<name>` (gone when the shell closes). |
 | Add a Flatpak | Add its Flathub ID to `home/olivia/flatpak.nix`. |
 | Run an AppImage | `chmod +x Foo.AppImage && ./Foo.AppImage` (binfmt handles it). |
-| Update everything | `nh os switch --update` (updates `flake.lock`, then rebuilds). Commit the new lock. |
-| Update one input | `nix flake update home-manager`, then `nh os switch`. `home-manager` and `nixpkgs-unstable` are shared with the Mac, so switch it too. |
-| Update Claude Desktop / ArtCraft / Serein / Vicinae | `nix flake update claude-desktop` (or `artcraft`, `serein`, `vicinae`), then `nh os switch`. Third-party flakes: glance at the input's commits first (DESIGN §8). |
+| See what's new upstream | `tack look` (every pin, nothing written), `tack look -v <pin>` for its new commits. Pins live in `.tack/pins.toml`, the lock in `.tack/pins.lock.json` (DESIGN §4). Without a token GitHub allows 60 API requests an hour, so a second `tack look` soon after shows `unverified` and `no usable credentials`; `GH_TOKEN=$(gh auth token) tack look` uses gh's login for that one command. |
+| Update everything | `tack update` (rewrites `.tack/pins.lock.json`), then `nh os switch`. Commit the new lock. `nh os switch --update` no longer updates anything: the flake has no inputs. |
+| Update one input | `tack update home-manager`, then `nh os switch`. `home-manager`, `nixpkgs-unstable` and `tack` are shared with the Mac, so switch it too. |
+| Update Claude Desktop / ArtCraft / Serein / Vicinae | `tack look -v claude-desktop` (or `artcraft`, `serein`, `vicinae`) to read the new commits first (DESIGN §8), then `tack update claude-desktop` and `nh os switch`. |
+| Undo a pin change | `tack undo` (again to go further back; `tack undo --list` shows the history, `tack redo` reapplies). The history is per machine (`~/.local/state/tack`); after a pull, use `git checkout <commit> -- .tack/pins.lock.json`. |
+| Hold an input back | `tack freeze <pin>`: `tack update` skips it, `tack update <pin>` still moves it (and keeps it frozen at the new rev). `tack unfreeze <pin>` lets it move again. |
+| Add or remove an input | `tack add <name> <url>` / `tack rm <name>`, or edit `.tack/pins.toml` (add `follows = { nixpkgs = "nixpkgs" }` where it should share ours) and run `tack update <name>`. Then use it as `inputs.<name>` and `git add .tack`. |
+| Update tack itself | `tack update tack` moves it to the newest release tag. If the new CLI says the resolver is out of date, `tack init --resolver`; review the `.tack/default.nix` diff and compare the desktop's `drvPath` before and after. |
 | Add another ArtCraft app | Add it to `programs.artcraft.apps` in `modules/nixos/desktop.nix`: `vectorcraft`, `designcraft`, `lightcraft`, `effectcraft`, `pdfcraft`. |
 | Pin an ArtCraft version | Use `<app>_<x>_<y>_<z>` in that list, e.g. `"photocraft_0_20_1"`; plain `<app>` is the newest in the lock. |
 | Roll back | Pick an older generation in the boot menu, or `sudo nixos-rebuild switch --rollback`. |
@@ -114,7 +119,7 @@ drop `amd.nix`, `login-art.nix` and `./machine.nix` as needed).
 | Change SMB password | `sudo $EDITOR /etc/nixos/smb-secrets` (not in the repo). |
 | Drop Sublime Text | Remove `sublime4` from `apps.nix`, the `permittedInsecurePackages` line in `flake.nix` (`nixpkgsConfig`) **and** the `openssl_1_1` fix in `overlays/build-fixes.nix`. |
 | A package fails to build | Read the log (`nix log /nix/store/…drv`). Fix it in `overlays/build-fixes.nix` rather than commenting the app out; see that file for examples. To unblock a rebuild right away, comment the app out, then put it back once fixed. |
-| Upgrade to the next NixOS release | Change `nixos-26.05` / `release-26.05` in `flake.nix`, `nh os switch --update`. **Don't** touch `stateVersion`. |
+| Upgrade to the next NixOS release | Change `nixos-26.05` / `release-26.05` (and the `-darwin` / `nix-darwin-26.05` ones) in `.tack/pins.toml`, `tack update`, then `nh os switch`. **Don't** touch `stateVersion`. |
 
 ## Keyboard shortcuts
 
@@ -306,10 +311,10 @@ preferences from a newer version; skip it unless something specific is missing.
 | Bitwarden extension can't reach the desktop app | Integration off | Desktop app: *Allow browser integration*; extension: enable *Unlock with desktop app*. |
 | `home-manager` activation fails: "would be clobbered" | A real file where HM wants a link | HM renames it to `*.hm-backup`; if it still fails, move the file away and rebuild. |
 | PhotoCraft / FilmCraft text tool shows no fonts | The `/usr/share/fonts` link is missing | `ls -l /usr/share/fonts`; `sudo systemd-tmpfiles --create` recreates it (from `programs.artcraft`, `linkFonts`). |
-| FilmCraft is an old version | artcraft-nix hasn't published newer ones yet | `nix flake update artcraft`; see [VERIFICATION.md](VERIFICATION.md#app-changes-2026-11-09). |
+| FilmCraft is an old version | artcraft-nix hasn't published newer ones yet | `tack update artcraft`; see [VERIFICATION.md](VERIFICATION.md#app-changes-2026-11-09). |
 | Claude Desktop won't start or shows a blank window | Wayland flags, or a stale profile after an update | Run `claude-desktop` in a terminal to see the error; `journalctl --user -b \| grep -i claude`. |
 | `ldd` says `GLIBC_2.4x not found` for Serein or Claude Desktop | They're linked against unstable's newer glibc; the system `ldd` uses stable's | Not a real problem. Check with the binary's own loader: `$(patchelf --print-interpreter <bin>) --list <bin>`. |
-| Rebuild fails after an update | Upstream package change | Roll back (boot menu or `--rollback`), then `git checkout flake.lock` to return to the last good pins. |
+| Rebuild fails after an update | Upstream package change | Roll back (boot menu or `--rollback`), then `tack undo` (or `git checkout .tack/pins.lock.json`) to return to the last good pins. |
 
 ## MacBook
 

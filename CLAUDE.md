@@ -40,6 +40,7 @@ The full reasoning is in `docs/`. Read the relevant doc before changing an area:
 | Package written for this repo | `pkgs/<name>/package.nix` + a line in `overlays/packages.nix` + `packages` in `flake.nix` |
 | Upstream build failure | `overlays/build-fixes.nix`, never comment the app out for good |
 | Unfree / insecure allowances | `nixpkgsConfig` in `flake.nix` (shared by stable and unstable) |
+| New input (flake or source) | `[inputs.<name>]` in `.tack/pins.toml` (or `tack add`), `tack update <name>`, `git add .tack`; used as `inputs.<name>` |
 
 ## Commands
 
@@ -47,7 +48,8 @@ Safe to run any time:
 
 ```sh
 nix flake check   # ~26 s: evaluates every Linux host and home (every .drv) + statix, deadnix, nixfmt. CI runs the same (and the Macs on macOS).
-nix fmt           # nixfmt over every .nix except hardware-configuration.nix
+nix fmt           # nixfmt over every .nix except hardware-configuration.nix and .tack/default.nix
+tack look         # what's new upstream for every pin (-v <pin>: its commits); writes nothing
 nix develop       # nixfmt-tree, statix, deadnix, nvd, nil
 nix eval .#nixosConfigurations.desktop-olivia.options.<option.path>.description   # look up an option in the pinned nixpkgs
 nix eval .#nixosConfigurations.desktop-olivia.config.<option.path>                # see a value as evaluated
@@ -112,8 +114,9 @@ their own `Docs: …` commit. Never push.
 - Secrets never enter the repo or a Nix expression, because the store is world-readable. Never
   read or print `/etc/nixos/smb-secrets`, `~/.ssh`, or the Firefox profile.
 - Keep `nix.settings.trusted-users` root-only. Adding `@wheel` is a passwordless path to root.
-- No `nix flake update` of everything. Update one named input only when asked. For third-party
-  flakes (serein, claude-desktop, artcraft, vicinae), show their new commits first.
+- No `tack update` of everything (the inputs are tack pins in `.tack/`, DESIGN §4). Update one
+  named pin only when asked (`tack update <pin>`). For third-party flakes (serein, claude-desktop,
+  artcraft, vicinae, tack), show their new commits first (`tack look -v <pin>`).
 - Never `git add -f` the gitignored art (`home/olivia/themes/art/`,
   `home/olivia/dotfiles/wezterm/backdrops/`). It's third-party and is not republished.
 - No `--impure`, `nix-env`, `nix profile install`, `nix-channel`, or garbage collection.
@@ -137,8 +140,11 @@ their own `Docs: …` commit. Never push.
 - **Unstable is opt-in:** use `pkgs.unstable.<name>`, and only when the stable version is too old
   (currently `claude-code` on the desktop; croc, colima, docker-buildx, kubernetes-helm and ente-cli on the Mac). Serein and Claude Desktop follow `nixpkgs-unstable`, so they link a
   newer glibc. A `GLIBC_2.4x not found` from the system `ldd` is expected.
-- **Inputs follow our nixpkgs** (or our unstable, if the flake targets unstable). `vicinae` has no
-  `follows` on purpose, so its builds match vicinae.cachix.org. Don't "fix" that.
+- **Inputs follow our nixpkgs** (or our unstable, if the flake targets unstable), through `follows`
+  in `.tack/pins.toml`. `vicinae` and `tack` have no `follows` on purpose, so their builds match
+  vicinae.cachix.org and cache.manic.systems. Don't "fix" that, and don't add a blanket
+  `[all_follow]` (DESIGN §4). `.tack/default.nix` is tack's generated resolver: don't edit or
+  format it.
 - **Build fixes are temporary.** Each one in `overlays/build-fixes.nix` says what upstream bug it
   works around, and the vscode fix asserts so it fails loudly if upstream changes. After an
   update, try removing each fix. Dropping Sublime means removing three things together: `sublime4`,

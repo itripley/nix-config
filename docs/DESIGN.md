@@ -43,7 +43,12 @@ host (§12).
 | `time.hardwareClockInLocalTime = true` (desktop only, `hosts/desktop-olivia/machine.nix`) | Windows keeps the hardware clock in local time; Linux defaults to UTC. Without this the clock is an hour off after every switch (in summer). Other machines keep UTC. |
 | `linuxPackages_latest` | Newest fixes for RDNA3 graphics and Zen 4. |
 
-## 4. Flake inputs and pinning (`flake.nix`, `flake.lock`)
+## 4. Flake inputs and pinning (`.tack/`, tack)
+
+Since 2026-11-29 the inputs are [tack](https://docs.manic.systems/tack/) pins, not flake inputs:
+declared in `.tack/pins.toml`, locked in `.tack/pins.lock.json`, and read by `flake.nix` with
+`import ./.tack`. The flake itself has no inputs (its `flake.lock` is empty). Each input below is a
+pin with the same URL and the same `follows` it had as a flake input. How and why: end of this section.
 
 | Input | Why |
 |---|---|
@@ -53,19 +58,47 @@ host (§12).
 | `plasma-manager` | Declares KDE settings (theme, keyboard, shortcuts) that would otherwise live in hand-edited `~/.config` files. |
 | `disko` | See §2. |
 | `nix-flatpak` | Declarative Flatpaks for apps that aren't in nixpkgs. The list is empty since 2026-11-09 (JDownloader and Stremio removed); kept so new ones are one line. |
-| `serein` flake ([ViceVerse-cz/Serein](https://github.com/ViceVerse-cz/Serein)) | Native Rust Discord client, not in nixpkgs. Its own flake targets nixos-unstable, so its `nixpkgs` follows our `nixpkgs-unstable` (same channel, no extra copy). Built from source: not in any binary cache. No release tags, so `flake.lock` pins a commit; `nix flake update serein` moves it. Needed a `dontCargoUseSystemLibs` override (VERIFICATION #15, the same failure codex had) until upstream set it itself (`058e335`). |
-| `claude-desktop` flake ([tomsch/claude-desktop-nix](https://github.com/tomsch/claude-desktop-nix)) | Anthropic's official Claude Desktop Linux beta isn't in nixpkgs. The flake repackages the `.deb` from Anthropic's apt repo (`downloads.claude.ai`), pinned by hash; its CI bumps it every 6 hours after checking the repo's GPG signature. Its `nixpkgs` follows our `nixpkgs-unstable`. The wrapper runs Electron with `--no-sandbox` (Chromium's setuid sandbox can't work from the store) and Wayland flags. `nix flake update claude-desktop` picks up new versions. |
-| `artcraft` flake ([ipeglin/artcraft-nix](https://github.com/ipeglin/artcraft-nix)) | Unofficial packaging of the ArtCraft apps (storytold), not in nixpkgs. Repackages the upstream release AppImages (autoPatchelf, no FHS sandbox), pinned by upstream's sha256, with GitHub/GitLab mirrors as fallback. Its NixOS module builds against our `pkgs`; `nixpkgs` follows ours only so the lock has no extra copy. Only PhotoCraft and FilmCraft are enabled (`desktop.nix`). New releases arrive with `nix flake update artcraft`. |
+| `serein` flake ([ViceVerse-cz/Serein](https://github.com/ViceVerse-cz/Serein)) | Native Rust Discord client, not in nixpkgs. Its own flake targets nixos-unstable, so its `nixpkgs` follows our `nixpkgs-unstable` (same channel, no extra copy). Built from source: not in any binary cache. No release tags, so the lock pins a commit; `tack update serein` moves it. Needed a `dontCargoUseSystemLibs` override (VERIFICATION #15, the same failure codex had) until upstream set it itself (`058e335`). |
+| `claude-desktop` flake ([tomsch/claude-desktop-nix](https://github.com/tomsch/claude-desktop-nix)) | Anthropic's official Claude Desktop Linux beta isn't in nixpkgs. The flake repackages the `.deb` from Anthropic's apt repo (`downloads.claude.ai`), pinned by hash; its CI bumps it every 6 hours after checking the repo's GPG signature. Its `nixpkgs` follows our `nixpkgs-unstable`. The wrapper runs Electron with `--no-sandbox` (Chromium's setuid sandbox can't work from the store) and Wayland flags. `tack update claude-desktop` picks up new versions. |
+| `artcraft` flake ([ipeglin/artcraft-nix](https://github.com/ipeglin/artcraft-nix)) | Unofficial packaging of the ArtCraft apps (storytold), not in nixpkgs. Repackages the upstream release AppImages (autoPatchelf, no FHS sandbox), pinned by upstream's sha256, with GitHub/GitLab mirrors as fallback. Its NixOS module builds against our `pkgs`; `nixpkgs` follows ours only so no second nixpkgs is fetched. Only PhotoCraft and FilmCraft are enabled (`desktop.nix`). New releases arrive with `tack update artcraft`. |
 | `nixpkgs-darwin` → **nixpkgs-26.05-darwin** | The Mac's stable nixpkgs (§11). The `-darwin` channel only advances once Hydra's darwin builds pass, so the Mac gets binary-cache hits. Same release as `nixpkgs`. |
 | `nix-darwin` (nix-darwin-26.05) | The Mac's system config (§11). Its `nixpkgs` follows `nixpkgs-darwin`, the pairing its README prescribes. |
-| `vicinae` flake ([vicinaehq/vicinae](https://github.com/vicinaehq/vicinae)) | The launcher's own flake, set up per [its NixOS guide](https://docs.vicinae.com/nixos). nixpkgs has the package but no NixOS module: without upstream's module the input server lacks `cap_dac_override` (a `security.wrappers` entry), so paste-to-window and snippet expansion fall back to copying. Its Home Manager module replaces home-manager's `programs.vicinae`. Its `nixpkgs` deliberately does **not** follow ours, so builds match `vicinae.cachix.org` (added to `nix.settings`); the cost is its own nixpkgs and Qt in the closure. `nix flake update vicinae` picks up new releases. |
+| `vicinae` flake ([vicinaehq/vicinae](https://github.com/vicinaehq/vicinae)) | The launcher's own flake, set up per [its NixOS guide](https://docs.vicinae.com/nixos). nixpkgs has the package but no NixOS module: without upstream's module the input server lacks `cap_dac_override` (a `security.wrappers` entry), so paste-to-window and snippet expansion fall back to copying. Its Home Manager module replaces home-manager's `programs.vicinae`. Its `nixpkgs` deliberately does **not** follow ours, so builds match `vicinae.cachix.org` (added to `nix.settings`); the cost is its own nixpkgs and Qt in the closure. `tack update vicinae` picks up new releases. |
+| `nixos-wsl` flake ([nix-community/NixOS-WSL](https://github.com/nix-community/NixOS-WSL), `main`) | NixOS inside WSL, for Windows machines (`hosts/wsl`, §12). The community project the NixOS wiki points to; its module provides the WSL integration (boot, `/etc/wsl.conf`, the Windows GPU driver, Start-menu launchers). `nixpkgs` follows ours. Added 2026-11-10 at `e45b24b` (2026-10-26). `tack update nixos-wsl` moves it. |
+| `silent-sddm` flake ([uiriansan/SilentSDDM](https://github.com/uiriansan/SilentSDDM)) | The SDDM theme Fedora used for its login screen; not in nixpkgs. Upstream's own NixOS module (`programs.silentSDDM`) builds the theme against our `pkgs` with a preset, extra backgrounds and setting overrides, and wires up SDDM. Its `nixpkgs` follows ours only so no second nixpkgs is fetched. Pinned at `d179078` (2026-11-04), 86 commits past Fedora's `e334d92`: auto-scaling, a Qt 6.12 video-background fix, the module itself. Every setting Fedora changed still exists there. `tack update silent-sddm` moves it. |
+| `tack` ([manic-systems/tack](https://github.com/manic-systems/tack)) | The pinning tool itself, installed on every machine (`home/shared/cli.nix`). The pin follows release tags (`tag = "v{version}"`), so `tack update tack` moves to the newest release, not to `main`. nixpkgs 26.05 has tack 1.0.0 (unstable 1.0.1), which lacks much of what the docs describe (top-level follows, `[inputs.<group>.<pin>]` groups, `fetch_mode`, `{commit}` tag placeholders, shell completions). Its `nixpkgs` doesn't follow ours, so the package matches `cache.manic.systems` (added to `nix.settings`, as for Vicinae). |
 
-| `nixos-wsl` flake ([nix-community/NixOS-WSL](https://github.com/nix-community/NixOS-WSL), `main`) | NixOS inside WSL, for Windows machines (`hosts/wsl`, §12). The community project the NixOS wiki points to; its module provides the WSL integration (boot, `/etc/wsl.conf`, the Windows GPU driver, Start-menu launchers). `nixpkgs` follows ours. Added 2026-11-10 at `e45b24b` (2026-10-26). `nix flake update nixos-wsl` moves it. |
-| `silent-sddm` flake ([uiriansan/SilentSDDM](https://github.com/uiriansan/SilentSDDM)) | The SDDM theme Fedora used for its login screen; not in nixpkgs. Upstream's own NixOS module (`programs.silentSDDM`) builds the theme against our `pkgs` with a preset, extra backgrounds and setting overrides, and wires up SDDM. Its `nixpkgs` follows ours only so the lock has no extra copy. Pinned at `d179078` (2026-11-04), 86 commits past Fedora's `e334d92`: auto-scaling, a Qt 6.12 video-background fix, the module itself. Every setting Fedora changed still exists there. `nix flake update silent-sddm` moves it. |
+Every input except nix-flatpak, Vicinae and tack follows our `nixpkgs` (Serein and Claude Desktop follow
+`nixpkgs-unstable`, nix-darwin follows `nixpkgs-darwin`; Vicinae and tack keep their own for their binary caches,
+see above), so there's one package set per channel instead of several copies. `.tack/pins.lock.json` pins exact revisions, so evaluation is reproducible until you choose to update.
 
-Every input except nix-flatpak and Vicinae follows our `nixpkgs` (Serein and Claude Desktop follow
-`nixpkgs-unstable`, nix-darwin follows `nixpkgs-darwin`; Vicinae keeps its own for the binary cache,
-see above), so there's one package set per channel instead of several copies. `flake.lock` pins exact revisions, so evaluation is reproducible until you choose to update.
+**Why tack instead of flake inputs (2026-11-29).** Olivia asked for it. The update rule here was
+already "look at a third-party input's new commits, then update that one input". tack does both:
+`tack look -v <pin>` lists the commits between the locked and the upstream rev, and
+`tack update <pin>` moves only that pin. It also has `tack undo` / `redo` for lock changes, `freeze`,
+groups, tag following, patches that drop out once their PR lands, and `tack dedup`.
+- **What stays the same:** `flake.nix` is still the entry point, so `nh os switch`, `nix flake check`,
+  `darwin-rebuild`, `nixos-install --flake`, CI and `bootstrap.sh` work as before. tack evaluates
+  each flake pin's `flake.nix` against that pin's own `flake.lock`, the way Nix does for transitive
+  inputs, and `follows` works as before.
+- **tack isn't needed to build.** The resolver is plain Nix, written into the repo
+  (`.tack/default.nix`), and it fetches with `fetchTarball`/`fetchTree` from the narHashes in the
+  lock. The CLI is only for changing pins. A new machine needs no tack before its first build.
+- **Moved without changing anything:** `tack init --convert` copies only URLs and follows, so the
+  first `tack update` would have moved every input to its newest commit. Instead each pin was first
+  frozen at its `flake.lock` rev, locked, then unfrozen. All 15 revs, narHashes and `lastModified`
+  dates are the same, and every machine's `drvPath` was unchanged (VERIFICATION, "Inputs moved to
+  tack").
+- **Costs:** `nix flake update` and `nix flake metadata` no longer see the inputs (`nh os switch
+  --update` updates nothing; use `tack update`). tack's undo history is per machine
+  (`~/.local/state/tack`), so across machines git is the history. tack is young (2.0.0 on
+  2026-11-26, from manic.systems) and its website lags the code a little. The resolver is a file in
+  the repo, so a new tack release only changes how pins evaluate once `.tack/default.nix` changes,
+  which shows in the diff. A newer CLI warns that it's out of date (`tack init --resolver` refreshes
+  it) and only rewrites it by itself when a pin uses a feature it lacks.
+- **Not used (yet):** `[all_follow]` would map every input named `nixpkgs` to one pin, but this repo
+  has two channels (stable, unstable) and two inputs that must keep their own (Vicinae, tack), so
+  per-pin `follows` stays. No groups, signers or patches either.
 
 **Unfree / insecure:** `allowUnfree = true` (Steam, Resolve, VS Code, Plex, …). One insecure package
 is permitted, `openssl-1.1.1w`, because **Sublime Text 4 still links the end-of-life OpenSSL 1.1**.
@@ -129,9 +162,9 @@ Order of preference for every Windows app:
 1. **The same app from nixpkgs** (most of them).
 2. **A native Linux replacement** when the app is Windows-only (e.g. Voicemeeter → PipeWire sinks).
 3. **A third-party flake** when the app has a maintained Nix packaging outside nixpkgs (Serein,
-   Claude Desktop, ArtCraft, Vicinae; §4). Each one is pinned in `flake.lock`, and its nixpkgs follows ours
-   (or our unstable), except Vicinae's, which keeps its own to hit its binary cache. These flakes are outside code that runs at build time, so `nix flake update
-   <name>` only after a look at what changed. Prefer flakes that repackage the vendor's own
+   Claude Desktop, ArtCraft, Vicinae; §4). Each one is a tack pin (`.tack/pins.toml`), and its nixpkgs follows ours
+   (or our unstable), except Vicinae's, which keeps its own to hit its binary cache. These flakes are outside code that runs at build time, so `tack update
+   <name>` only after a look at what changed (`tack look -v <name>`). Prefer flakes that repackage the vendor's own
    release files pinned by hash (Claude Desktop, ArtCraft) or build from source (Serein).
 4. **Flatpak** when it exists for Linux but isn't packaged in nixpkgs or a flake. (None at the moment.)
 5. **AppImage** (binfmt enabled, so they run directly) for one-off downloads like Helium or chaiNNer.
@@ -195,10 +228,11 @@ The Nix store is **world-readable**, and this repo may be pushed somewhere. So:
   repo (statix, deadnix, nixfmt) in about 15 s. GitHub Actions runs the same on every push, on
   `ubuntu-latest` (desktop) and `macos-latest` (the Mac), since each runner checks its own system. CI
   doesn't build the system: it's 40+ GiB, and unfree apps like Resolve aren't in the binary cache.
-  `nix fmt` formats everything except the generated `hardware-configuration.nix`. statix's
+  `nix fmt` formats everything except the generated `hardware-configuration.nix` and tack's
+  resolver (`.tack/default.nix`, which statix skips too). statix's
   "repeated keys" warning is off (`statix.toml`), so each setting stays next to its own comment.
-- **No `system.autoUpgrade`.** Updates are manual (`nh os switch --update`, then commit
-  `flake.lock`), so a broken upstream change never lands unattended on a desktop that's also used
+- **No `system.autoUpgrade`.** Updates are manual (`tack update`, then `nh os switch` and commit
+  `.tack/pins.lock.json`), so a broken upstream change never lands unattended on a desktop that's also used
   for work.
 
 ## 11. macOS host: nix-darwin in the same flake
@@ -208,7 +242,7 @@ repo. Cross-platform home-manager modules (shell, git, editor, CLI) are shared; 
 platform-specific modules stay separate. Details, inventory and progress: [MACOS.md](MACOS.md).
 
 **Why the same repo:** shared modules only stay shared if both hosts evaluate them from one
-`flake.lock`. The checks, lint, CI, overlays, `nixpkgsConfig` and this doc set carry over. The cost
+lock (`.tack/pins.lock.json` since 2026-11-29, `flake.lock` before). The checks, lint, CI, overlays, `nixpkgsConfig` and this doc set carry over. The cost
 is coordination: a change to a shared module also changes the desktop, so every refactor is checked
 by comparing the desktop's toplevel `drvPath` before and after. The Mac can cross-evaluate the
 x86_64-linux system without building it.

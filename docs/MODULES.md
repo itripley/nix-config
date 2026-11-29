@@ -4,8 +4,12 @@ What each file does and why each non-obvious setting is there. For the big-pictu
 [DESIGN.md](DESIGN.md).
 
 ```
-flake.nix                         inputs, overlays, nixpkgs config, wires everything together;
-                                  also packages, formatter, checks, devShells
+flake.nix                         overlays, nixpkgs config, wires everything together (inputs
+                                  from .tack); also packages, formatter, checks, devShells
+.tack/                            the inputs, as tack pins (DESIGN §4)
+  pins.toml                       each input: url, follows (by hand or `tack add` / `tack rm`)
+  pins.lock.json                  exact pinned revisions (written by `tack update`)
+  default.nix                     tack's resolver, generated: `import ./.tack` gives the inputs
 overlays/build-fixes.nix          local workarounds for packages that fail to build upstream
 overlays/packages.nix             adds this repo's own packages (pkgs/) to the package set
 pkgs/warp-cloudflare-gui/         consumer WARP tray toggle (used by home/olivia/warp-gui.nix)
@@ -15,7 +19,7 @@ pkgs/pond-interface/              Pond's desktop layer (used by home/pond); nixo
 pkgs/antigravity/                 Antigravity CLI (agy) + IDE, versions in sources.json (apps.nix)
 pkgs/atomic-agent/                Atomic Agent CLI, upstream's binary (used by home/olivia/apps.nix)
 pkgs/atomic-agent-desktop/        Atomic Agent desktop app, from its AppImage (home/olivia/apps.nix)
-flake.lock                        exact pinned revisions of every input
+flake.lock                        empty: the flake has no inputs since 2026-11-29
 statix.toml                       linter config (`nix flake check`)
 .github/workflows/check.yml       CI: `nix flake check` on every push, on Linux and macOS
 hosts/                            one folder per machine, picked up by flake.nix (DESIGN §12)
@@ -68,6 +72,11 @@ scripts/
 
 ## `flake.nix`
 
+- **Inputs come from tack** (`.tack/`, below): `inputs = import ./.tack // { inherit self; }`, so
+  `inputs.<pin>` is the same flake-like value a flake input was (outputs, `outPath`, `rev`,
+  `lastModifiedDate`, …) and modules still get it as `inputs` through `specialArgs` /
+  `extraSpecialArgs`. `self` is merged in for the Mac's `configurationRevision`. The flake has no
+  `inputs` block, so `flake.lock` stays empty and `nix flake update` does nothing.
 - **`unstableOverlay`** adds `pkgs.unstable` (nixos-unstable) for the few fast-moving tools, on
   both hosts. Everything else comes from stable.
 - **`buildFixes`** (`overlays/build-fixes.nix`) is applied to both stable and `pkgs.unstable`.
@@ -109,7 +118,8 @@ scripts/
   - `formatter`, `checks` and `devShells` exist for **both x86_64-linux and aarch64-darwin**
     (`forEachSystem`, tooling from that system's stable nixpkgs). Each machine runs its own.
   - `formatter`: `nix fmt` runs nixfmt (via nixfmt-tree) on every `.nix` file except the generated
-    `hardware-configuration.nix`.
+    ones in `generated`: `hardware-configuration.nix` and tack's `.tack/default.nix` (also skipped
+    by `lint`; `statix.toml` ignores it).
   - `checks`: `nix flake check` runs `toplevel-eval` (instantiates every derivation in
     `evalTargets` for *this machine's* system: on Linux every NixOS host plus the x86_64 and
     aarch64 Linux standalone homes; on darwin every Mac host plus the darwin home; one home per
@@ -120,6 +130,32 @@ scripts/
     `drvPath` string depends on every output in the build closure, so the check would fetch or
     build all of it.
   - `devShells.default`: `nix develop` gives nixfmt-tree, statix, deadnix, nvd and nil.
+
+## `.tack/`
+
+The flake's inputs as [tack](https://docs.manic.systems/tack/) pins (DESIGN §4), since 2026-11-29.
+How-tos: OPERATIONS.md ("Common tasks").
+
+- `pins.toml`: one `[inputs.<name>]` per input, with the comment the flake input had. `url` is
+  the same flake-style URL (`github:owner/repo/branch`), `follows` the same overrides
+  (`{ nixpkgs = "nixpkgs" }` and so on). Not set: `type` (default `flake`), groups,
+  `[all_follow]`, signers, patches. Two pins differ from the rest:
+  - `pond-launcher` has `?rev=` in its URL, so `tack update` never moves it (as the commit in its
+    flake URL did before).
+  - `tack` has `tag = "v{version}"`, so it follows release tags, and no `follows`, so it builds
+    against its own nixpkgs (the one cache.manic.systems has).
+- `pins.lock.json`: written by `tack update`, read by Nix. Per pin: type, owner/repo, `rev`,
+  `narHash`, `lastModified`, `public` (fetch with `fetchTarball` from GitHub's archive, no API
+  token needed). `$declared` records each pin's URL, so when a URL in `pins.toml` changes, the next
+  `tack update` relocks that pin. A hand edit is also snapshotted into the undo history by the next
+  tack command ("captured external edit").
+- `default.nix`: tack's resolver, plain Nix (~1,700 lines), written by `tack init`. It fetches each
+  locked pin, evaluates flake pins' `flake.nix` with the inputs from their own `flake.lock` (plus
+  our `follows`), and returns the pins as an attrset (with `_meta` and `_patched`). Generated: not
+  formatted or linted here (`generated` in `flake.nix`, `statix.toml`). The `tack-managed resolver`
+  line at the top lets tack refresh it; deleting that line would make it ours.
+- `.gitignore`: `patched/` (patched pin trees tack builds locally; none so far).
+- tack's undo history isn't here: it's in `~/.local/state/tack/`, per machine.
 
 ## `hosts/desktop-olivia/configuration.nix`
 
@@ -171,7 +207,7 @@ What every NixOS machine gets, PCs and WSL. Until 2026-11-10 this was the deskto
 | `shell = pkgs.fish` + `programs.fish.enable` | WezTerm's Linux config launches `fish -l`; the fish VS Code extension was installed on Windows too. |
 | `nix.settings.experimental-features` | Flakes and the `nix` command. |
 | `auto-optimise-store` | Dedupe the store. |
-| `extra-substituters` / `extra-trusted-public-keys` | `vicinae.cachix.org`, so the Vicinae flake input downloads instead of compiling (DESIGN §4). |
+| `extra-substituters` / `extra-trusted-public-keys` | `vicinae.cachix.org` and `cache.manic.systems`, so the Vicinae and tack pins download instead of compiling (DESIGN §4). |
 | `trusted-users` left at the default (`root`) | Not `@wheel`: a trusted user can set substituters or build hooks, which is root without sudo's password. Nothing here needs it (nh uses sudo). |
 | **`nix.channel.enable = false`** | No legacy channels. `NIX_PATH` is only `nixpkgs=flake:nixpkgs` (the pinned input), so `<nixpkgs>` and `nix shell nixpkgs#…` match the system. |
 | **`programs.nh`** with `flake = ~olivia/nix-config` and `clean` | `nh os switch` = friendlier `nixos-rebuild`; automatic GC keeps 10 generations / 14 days. Replaces `nix.gc`. The path is built from the user's home, and home-manager's live links read it back (`osConfig.programs.nh.flake`), so the checkout location is written once. |
@@ -237,7 +273,7 @@ package, so nothing else gets rebuilt:
 | `vscode` 1.144 (and `vscode.fhs`) | nixpkgs' `postPatch` deletes `node_modules/@vscode/ripgrep/bin/rg`, which VS Code 1.144 no longer ships | link nixpkgs' ripgrep at the new `@vscode/ripgrep-universal` locations instead. Has an `assert` that fails if nixpkgs changes that snippet. |
 | `openssl_1_1` (only for `sublime4`) | `test_afalg` fails on Linux 7.x (it exercises the running kernel's AF_ALG socket) | delete only that test |
 
-(The `codex` fix went with codex on 2026-11-09.) After `nh os switch --update`, try removing each fix; if the
+(The `codex` fix went with codex on 2026-11-09.) After an update (`tack update`), try removing each fix; if the
 build still passes, the fix is no longer needed.
 
 ## `hosts/desktop-olivia/hardware-configuration.nix`
@@ -282,7 +318,8 @@ What every Mac gets. Until 2026-11-10 this was in the MacBook's host file.
   symbols (macOS never picks it by itself, so WezTerm's `fonts.lua` names it). TX-02 and the other personal fonts
   stay in `~/Library/Fonts` by hand.
 - `nix.settings.experimental-features` and `nix.channel.enable = false`, as on the desktop.
-  `trusted-users` stays root-only.
+  `cache.manic.systems` as a substituter, so tack downloads prebuilt (as on the desktop; no
+  Vicinae cache, the Mac has no Vicinae). `trusted-users` stays root-only.
 - `nix.gc` (`automatic`, `--delete-older-than 14d`) and `nix.optimise.automatic`: two root
   LaunchDaemons, `org.nixos.nix-gc` (Sundays 03:15) and `org.nixos.nix-optimise` (`nix-store
   --optimise`, Sundays 04:15), nix-darwin's default times. The desktop's equivalent is
@@ -354,8 +391,10 @@ directory (DESIGN §11, §12).
   reports no font (Konsole), so the brackets stay whole. Lines are cut, not wrapped: the longest
   needs about 90 columns, so WezTerm opens at 100×28 (`initial_cols` and `initial_rows` in `appearance.lua`; with two displays the output plus the prompt doesn't fit the default 24 rows). fastfetch caches the scaled image by path, so after replacing `nixos.png`
   run `rm -r ~/.cache/fastfetch/images`.
-- `cli.nix`: Python + uv, docker-compose, tmux, mc, fastfetch, jq, gh, btop, and from Fedora: Go,
-  rustup (cargo/rustc), lazydocker. All of them are in the binary cache for both systems.
+- `cli.nix`: tack (from its own pin, `inputs.tack`, DESIGN §4; prebuilt on `cache.manic.systems`
+  for x86_64-linux, aarch64-linux and aarch64-darwin, with completions for fish), Python + uv,
+  docker-compose, tmux, mc, fastfetch, jq, gh, btop, and from Fedora: Go, rustup (cargo/rustc),
+  lazydocker. The others are in the NixOS binary cache for both systems.
 - `shell.nix`: fish, with `fish_greeting = "krabby random 1-4 --no-mega --no-gmax --no-regional"` (a
   random Pokémon from generations 1–4, no mega, gigantamax or regional forms; krabby's default
   `shiny_rate` of 1/128 in `~/.config/krabby/config.toml` gives the shiny chance), and
@@ -585,7 +624,7 @@ niri with Pond's interface (`pkgs/pond-interface`) for an account. It shares the
 | `cfg/misc.kdl`: `XDG_CURRENT_DESKTOP "niri:KDE"`, `KDE_SESSION_VERSION "6"` for what niri starts; the launcher's `launchPrefix` (`pond-app`) sets the same for apps | **Logins.** Chromium and Electron choose where they store logins from the desktop's name (`base/nix/xdg_util.cc`): only a `KDE` entry with session version 6 means KWallet 6, as in Plasma. Plain `niri` means no wallet, and they'd look signed out. (`KDE_FULL_SESSION` doesn't do it: that path returns KDE 4.) Qt apps get the KDE theme from it too. niri itself, the portals and autostart keep `niri`, so `OnlyShowIn=KDE` autostart entries stay off and `niri-portals.conf` is used. |
 | `pond-kwallet.service` | Hands the login password to KWallet (`pam_kwallet_init`), as Plasma's `plasma-kwallet-pam.service` does. Without it the wallet stays locked under niri. Before autostart, 10 s timeout. |
 | `portal-check.service` (both desktops, `WantedBy=graphical-session.target`) | At a Plasma logout an app asked for the portal 45 ms after it was stopped, so it came back with `XDG_CURRENT_DESKTOP=KDE` and stayed for niri: KDE's backends, which answer "light" there (Firefox/Sidebery had light edges, 2026-11-23), and can't share niri's screen. The check compares the running portal's desktop with the session's and restarts it only if they differ. It covers niri → Plasma too, so it isn't under `niri.service`; in a normal Plasma login it does nothing. Not ordered before autostart: Plasma starts that before `graphical-session.target` (a cycle). `PORTAL_CHECK_DRY_RUN=1` only prints. |
-| `pond-launcher.service`: Pond's launcher | [Butterfly's Vicinae fork](https://github.com/bflycomputer/vicinae) (Pond's look and themes, closes on a click outside), flake input `pond-launcher` at the commit Pond's own package pins. Patched to keep its data in `pond-launcher` folders instead of `vicinae`, because olivia's upstream Vicinae (0.30) uses those and the fork is at 0.29: no shared settings or databases. Its themes' descriptions are copied without "Pond" in them, in the wrapper, so nothing in C++ is rebuilt for it. Pond calls it by full path. numen is rebuilt with GCC 15: the fork builds with GCC 15, and unstable's default GCC 16 numen doesn't link into it. Updating: the new commit in `flake.nix`, then `nix flake lock`; try without the numen override. The input server is the wrapped upstream one (same source). |
+| `pond-launcher.service`: Pond's launcher | [Butterfly's Vicinae fork](https://github.com/bflycomputer/vicinae) (Pond's look and themes, closes on a click outside), pin `pond-launcher` (`?rev=` in `.tack/pins.toml`) at the commit Pond's own package pins. Patched to keep its data in `pond-launcher` folders instead of `vicinae`, because olivia's upstream Vicinae (0.30) uses those and the fork is at 0.29: no shared settings or databases. Its themes' descriptions are copied without "Pond" in them, in the wrapper, so nothing in C++ is rebuilt for it. Pond calls it by full path. numen is rebuilt with GCC 15: the fork builds with GCC 15, and unstable's default GCC 16 numen doesn't link into it. Updating: the new commit in `flake.nix`, then `nix flake lock`; try without the numen override. The input server is the wrapped upstream one (same source). |
 | `vicinae.service`: `ConditionEnvironment=!XDG_CURRENT_DESKTOP=niri` | olivia's Vicinae stays Plasma's; both would claim the same socket. |
 | `polkit-gnome`, `WantedBy=niri.service` | niri has no polkit agent; Pond uses polkit-gnome. Plasma has its own. |
 | `autostart/plasma-manager-autostart.desktop`: `NotShowIn=niri` | plasma-manager's login script configures plasmashell. The other autostart apps (Bitwarden, WARP, NetBird, KDE Connect) start in both. |
@@ -698,7 +737,7 @@ Notable choices:
   Okular's comic-book backend calls for `.cbr` (it looks for `unrar` or `unar` on `PATH`). Without it
   Okular can't open `.cbr` at all. `unar` is free software; `unrar` (unfree) stays removed.
 - `inputs.serein.packages.<system>.default`: Serein, a native Rust Discord client, from its own flake
-  (DESIGN §4). Compiles locally on first build and on each `nix flake update serein`.
+  (DESIGN §4). Compiles locally on first build and on each `tack update serein`.
   Its `postPatch` lowers the hard-coded minimum window size (`MIN_WINDOW_SIZE` in
   `apps/desktop/src/app_settings.rs`) from upstream's 600×520 (760×520 before `058e335`) to
   400×300 logical pixels, so it can be made smaller than ~660×572 px on DP-1 (1.1× scale).

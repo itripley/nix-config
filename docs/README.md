@@ -155,6 +155,7 @@ with `scripts/bootstrap.sh` ([OPERATIONS.md](OPERATIONS.md#setting-up-a-new-mach
 | 2026-11-24 | kitty: each tab has its own background; the Alt keys change only that tab | `dotfiles/kitty/tab_backgrounds.py`, [VERIFICATION.md](VERIFICATION.md#kitty-tab-backgrounds-2026-11-24) |
 | 2026-11-29 | Antigravity CLI + IDE and Atomic Agent (CLI + desktop) declared, replacing hand installs in `~/.local/bin` and AppImages; DiscordChatExporter (switched 2026-11-25, never committed) removed | `home/olivia/apps.nix`, `pkgs/antigravity`, `pkgs/atomic-agent*`, [VERIFICATION.md](VERIFICATION.md#ai-agents-declared-2026-11-29) |
 | 2026-11-29 | YACReader back (comics), plus `unar` so Okular opens .cbr | `home/olivia/apps.nix`, [MIGRATION.md](MIGRATION.md) |
+| 2026-11-29 | Inputs moved from flake inputs to tack pins (`.tack/`): same URLs, follows and revs (every machine's `drvPath` unchanged; the Mac's differs only in its revision string). tack 2.0.0 installed on every machine from its own pin, with cache.manic.systems as a substituter. Updates are now `tack look -v` / `tack update <pin>` / `tack undo`. Not switched yet | DESIGN §4, `.tack/`, [VERIFICATION.md](VERIFICATION.md#inputs-moved-to-tack-2026-11-29) |
 
 ## Conventions
 
