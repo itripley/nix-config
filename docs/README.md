@@ -134,6 +134,8 @@ Earlier states are in the History table below; this is where things stand now.
 | 2026-11-29 | Inputs moved from flake inputs to tack pins (`.tack/`): same URLs, follows and revs (every machine's `drvPath` unchanged; the Mac's differs only in its revision string). tack 2.0.0 installed on every machine from its own pin, with cache.manic.systems as a substituter. Updates are now `tack look -v` / `tack update <pin>` / `tack undo`. Desktop switched the same day (running exactly the `ed85285` build); the Mac not yet | DESIGN §4, `.tack/`, [VERIFICATION.md](VERIFICATION.md#inputs-moved-to-tack-2026-11-29) |
 | 2026-11-29 | Docs: stale spots fixed after the move to tack (Pond's launcher, Vicinae, the Firefox downgrade fix, check times), Status rewritten for today, and POND.md, the story of the second desktop | [POND.md](POND.md) |
 | 2026-11-29 | `third-party` tack group: the 8 pins not from NixOS or nix-community, so `tack look -v third-party` reviews them in one go and `tack update --exclude third-party` updates the rest. Builds unchanged | `.tack/pins.toml`, DESIGN §4, OPERATIONS.md |
+| 2026-12-01 | plex-mpv-shim runs in the background from login, with its tray icon (`services.plex-mpv-shim`); the tray needed the shim patched to start its tray process with `forkserver` | `home/olivia/mpv.nix`, [VERIFICATION.md](VERIFICATION.md#plex-mpv-shim-in-the-background-2026-12-01) |
+| 2026-12-01 | Plexamp sharp on niri: forced to niri's 1.25 scale (it rendered at 1× and was upscaled) | `home/olivia/apps.nix`, [VERIFICATION.md](VERIFICATION.md#plexamp-scale-on-niri-2026-12-01) |
 
 ## Conventions
 

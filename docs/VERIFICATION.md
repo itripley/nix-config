@@ -655,3 +655,41 @@ The Mac's checks are in [MACOS.md](MACOS.md#checked); all of them are done.
 
 After any edit, build before switching: `nh os build` (or `nh os switch`, which stops on errors
 before activating). `scripts/verify.ps1` is still useful when editing from Windows.
+
+## plex-mpv-shim in the background (2026-12-01)
+
+`nix flake check` passes. The evaluated unit is `ExecStart=…/plex-mpv-shim`, `Restart=on-failure`,
+`WantedBy`/`PartOf` `graphical-session.target`, and `xdg.configFile` holds only
+`plex-mpv-shim/mpv.conf` (so `conf.json` is untouched). The shim's wrapper already carries
+libayatana-appindicator in `GI_TYPELIB_PATH`, so pystray uses its StatusNotifierItem backend.
+
+After the first switch the service ran and casting worked, but there was no tray icon. The tray child
+process sat in `futex_do_wait` with no D-Bus connection. With the shim's `gui_mgr` alone in its Python
+environment, `fork` gave no icon, while `forkserver` and `spawn` each registered
+`:1.x/org/ayatana/NotificationItem/plex_mpv_shim` with the StatusNotifierWatcher. The patched
+package, run with the service's environment and a scratch config on port 3099, registered the icon
+and used the libmpv backend.
+
+*Quit* from the tray (2026-12-01, after casting one episode) took 75 s to exit (21:40:43 → 21:41:58),
+so the launcher couldn't start it again in between. With the shutdown patch, a scratch instance quit
+through its dbusmenu `Quit` item (`com.canonical.dbusmenu.Event`, id 5) exits 0 in 1.2 s; the 5 s
+cap after a cast is still to see on the real service. Vicinae under niri (`pond-launcher.service`,
+running since 2026-11-24) didn't list the new launcher until it was restarted.
+
+To check by hand after the switch (quit any copy running in a terminal first, or the two fight over
+port 3000):
+
+- `systemctl --user status plex-mpv-shim` is active; the tray shows the shim's icon (Plasma and niri).
+- Cast from Plex to the shim; the mpv window opens.
+- After a reboot, the shim is in the tray again without opening a terminal.
+
+## Plexamp scale on niri (2026-12-01)
+
+Plexamp's visualizer looked low quality under niri. A scratch Plexamp (own `--user-data-dir`,
+`--remote-debugging-port`) reported, over the DevTools protocol: GPU compositing, WebGL and ANGLE on
+the RX 7800 XT all enabled, but `devicePixelRatio` 1 on outputs scaled 1.25 (niri upscales it).
+`--enable-features=WaylandFractionalScaleV1` left it at 1 (Plexamp overrides `--enable-features`);
+`--force-device-scale-factor=1.25` gave 1.25. The built wrapper gives DPR 1.25 with
+`XDG_CURRENT_DESKTOP=niri` and 1 with `KDE`.
+
+Switched 2026-12-01: Olivia confirms Plexamp under niri "looks way sharper now".

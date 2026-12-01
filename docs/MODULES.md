@@ -710,6 +710,13 @@ Notable choices:
   default, so this changes nothing about the sandbox, only when it's switched off. Stable has 7.0.1 and
   unstable 8.1.3, both affected. The `assert` fails the build once nixpkgs has 9.0: then drop the wrapper.
   See [VERIFICATION.md](VERIFICATION.md#tidal-hifi-blank-window-2026-11-12).
+- `plexamp` is wrapped the same way: under niri (`XDG_CURRENT_DESKTOP` contains `niri`) it starts
+  with `--force-device-scale-factor=1.25`. Its Electron 41 renders at DPR 1 on niri's 1.25 outputs,
+  so niri upscales every frame and the window (worst the WebGL visualizer) is soft. Chromium's own
+  `WaylandFractionalScaleV1` feature can't be switched on from outside, because Plexamp sets its own
+  `--enable-features`. The 1.25 copies `home/pond/display.kdl`: change both together. Plasma (Dell 1.15,
+  Sun 1.25) is left as is. The GPU was never the problem: `SystemInfo.getInfo` shows ANGLE on the RX
+  7800 XT with WebGL enabled. See [VERIFICATION.md](VERIFICATION.md#plexamp-scale-on-niri-2026-12-01).
 - `plex-desktop` is wrapped (`symlinkJoin`, so the package isn't rebuilt) to install its launcher as
   `tv.plex.Plex.desktop` instead of `plex-desktop.desktop`. Plex 1.112.0 runs as a native Wayland
   window with the app ID `tv.plex.Plex`, and Plasma's task manager matches a Wayland window to the
@@ -787,6 +794,22 @@ mpv and plex-mpv-shim settings, carried over from Windows (before this NixOS had
   one refresh where the frame changes, so there's no motion smoothing.
 - The shim's `conf.json` stays unmanaged: it holds the Plex login and the shim rewrites it. The four
   values that differ from Windows are a hand step ([OPERATIONS.md](OPERATIONS.md#settings-copied-from-windows-by-hand)).
+- **`services.plex-mpv-shim`**: home-manager's user unit runs the shim from login on either desktop
+  (`WantedBy`/`PartOf` `graphical-session.target`), so Plex can cast to it without a terminal open.
+  Its tray icon comes from the shim's own `enable_gui` (pystray, via libayatana-appindicator, so it's
+  a StatusNotifierItem that Plasma's and niri's trays both show). The tray runs in a child process,
+  and with Python's default `fork` start method on Linux that child hangs on a lock inherited from the
+  parent's GLib/D-Bus state, so no icon ever appears. `mpv.nix` patches the package to use
+  `forkserver` on Linux too, as upstream already does on macOS; the patched package is the one
+  installed (moved from `apps.nix`) and run by the unit. Drop the patch if upstream changes it
+  (`--replace-fail` breaks the build when the line moves). A second patch makes *Quit* exit: after a
+  cast, the shim's shutdown sat ~75 s in its thread joins (the timeline thread had died on
+  `Pool not running`), and during that time the unit still counted as running, so the launcher's
+  `start` did nothing. A 5 s `threading.Timer` → `os._exit(0)` starts with the cleanup, and
+  `os._exit(0)` follows it. `settings` is left empty, which makes the module leave `conf.json` alone.
+  `Restart=on-failure` brings it back after a crash; *Quit* in the tray exits cleanly and stays quit
+  until the next login (`systemctl --user start plex-mpv-shim` starts it again, as does the *Plex MPV
+  Shim* launcher from `xdg.desktopEntries`, with the shim's own tray icon).
 
 ## `home/olivia/firefox.nix`
 
