@@ -86,3 +86,9 @@ follows = { nixpkgs = "nixpkgs" }
 url = "github:manic-systems/tack"
 tag = "v{version}"
 group = "third-party"
+
+# numtide's AI coding agent packages (omp), updated daily. No nixpkgs follows on purpose:
+# the packages then match cache.numtide.com (common.nix).
+[inputs.llm-agents]
+url = "github:numtide/llm-agents.nix"
+group = "third-party"

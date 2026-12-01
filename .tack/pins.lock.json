@@ -4,6 +4,7 @@
     "claude-desktop": "github:tomsch/claude-desktop-nix",
     "disko": "github:nix-community/disko",
     "home-manager": "github:nix-community/home-manager/release-26.05",
+    "llm-agents": "github:numtide/llm-agents.nix",
     "nix-darwin": "github:nix-darwin/nix-darwin/nix-darwin-26.05",
     "nix-flatpak": "github:gmodena/nix-flatpak",
     "nixos-wsl": "github:nix-community/NixOS-WSL/main",
@@ -51,6 +52,15 @@
     "rev": "24f2190587513b9c2f73db112a17844ae912d965",
     "narHash": "sha256-199i7ubVSXTMl+0AAlL7cVCXSjcI+jWByMcimYjeMX0=",
     "lastModified": 1792818383,
+    "public": true
+  },
+  "llm-agents": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "llm-agents.nix",
+    "rev": "258e063b4dc28f433c3e3a3ec490905a466513ae",
+    "narHash": "sha256-4b3ruDKTtkiwe87hAB37LqNFZ7850sPsMruqT4h7pFo=",
+    "lastModified": 1795940014,
     "public": true
   },
   "nix-darwin": {

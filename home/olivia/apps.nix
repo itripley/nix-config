@@ -103,6 +103,7 @@
     antigravity-ide.fhs
     atomic-agent # CLI, also as `atag` (pkgs/atomic-agent)
     atomic-agent-desktop # its desktop app (pkgs/atomic-agent-desktop)
+    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.omp # oh-my-pi
   ];
 
   # Extensions Helium had on Windows; Chromium fetches them from the Web Store
