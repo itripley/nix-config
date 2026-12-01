@@ -51,8 +51,7 @@
         '';
       }
     )
-    plexamp
-    plex-mpv-shim
+    plexamp # plex-mpv-shim: mpv.nix
     # Launched with --no-sandbox: before 9.0 its zygotes crash and the window stays blank.
     # Drop the wrapper once nixpkgs has 9.0 (the assert says so).
     (

@@ -1,5 +1,19 @@
 # mpv and plex-mpv-shim settings, from the Windows configs (MODULES `mpv.nix`)
-_: {
+{ pkgs, ... }:
+let
+  # The tray process freezes when forked on Linux (no icon); start it with forkserver as on macOS.
+  # Quit in the tray: exit within 5 s; after a cast its shutdown hung ~75 s on thread joins.
+  plex-mpv-shim = pkgs.plex-mpv-shim.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace plex_mpv_shim/mpv_shim.py \
+        --replace-fail 'if sys.platform.startswith("darwin"):' 'if sys.platform.startswith(("darwin", "linux")):' \
+        --replace-fail 'import multiprocessing' $'import multiprocessing\nimport threading' \
+        --replace-fail '    finally:' $'    finally:\n        threading.Timer(5, os._exit, (0,)).start()' \
+        --replace-fail '        gdm.stop_all()' $'        gdm.stop_all()\n        os._exit(0)'
+    '';
+  });
+in
+{
   programs.mpv = {
     enable = true;
     defaultProfiles = [ "high-quality" ]; # written first, so the options below override it
@@ -96,4 +110,25 @@ _: {
   # plex-mpv-shim reads mpv.conf from its own folder. conf.json holds the Plex login and is
   # rewritten by the shim, so it stays unmanaged (OPERATIONS "plex-mpv-shim").
   xdg.configFile."plex-mpv-shim/mpv.conf".source = ./plex-mpv-shim/mpv.conf;
+
+  # Runs the shim in the background with its tray icon, from login (no `settings`: keeps conf.json unmanaged).
+  services.plex-mpv-shim = {
+    enable = true;
+    package = plex-mpv-shim;
+  };
+  home.packages = [ plex-mpv-shim ];
+  systemd.user.services.plex-mpv-shim.Service.Restart = "on-failure";
+
+  # App-menu launcher: starts the service again after Quit in the tray.
+  xdg.desktopEntries.plex-mpv-shim = {
+    name = "Plex MPV Shim";
+    comment = "Start the Plex cast target in the background";
+    exec = "${pkgs.systemd}/bin/systemctl --user start plex-mpv-shim.service";
+    icon = "${plex-mpv-shim}/${pkgs.python3.sitePackages}/plex_mpv_shim/systray.png";
+    terminal = false;
+    categories = [
+      "AudioVideo"
+      "Video"
+    ];
+  };
 }
