@@ -560,6 +560,12 @@ Checked before switching, without activating anything. Shell, lock screen and la
 - `AGY_CLI_DISABLE_AUTO_UPDATE=true` checked with copies of the old 1.5.19 binary and a scratch `HOME`: with it the copy stays 1.5.19; without it, it replaces itself with 1.5.20.
 - Removed by hand the same day: `fish_user_paths`, Chrome's `nix profile` entry and `~/.config/google-chrome`, everything in `~/.local/bin`, DiscordChatExporter's `~/.config/discordchatexporter`, the installers in `~/Downloads`, the IDE's downloaded `~/.gemini/bin/agy`. Data kept: `~/.gemini`, `~/.config/antigravity`, `~/.antigravity-ide`, `~/.config/Antigravity IDE`, `~/.atomic-agent`, `~/.config/Atomic Agent`.
 
+
+## oh-my-pi (2026-11-29)
+
+- Options compared: `unstable.omp` 18.16.0 fails to build at our unstable pin (`onig_sys`, then `zstd-sys`: cargoSetupHook forces system libraries the package doesn't list) and isn't cached; upstream's flake has no cache; a package of upstream's 19.3.0 binary built and ran. Chose llm-agents.nix (DESIGN §4).
+- Pin `llm-agents` at 258e063. `omp` evaluates to `/nix/store/0vsfsxsd…-omp-19.2.1`; `cache.numtide.com` has that exact path signed `niks3.numtide.com-1` (the key in `common.nix`), and its whole runtime closure (209 paths, ~1.1 GiB). `nix flake check` passes.
+- Before the cache is trusted, a system build would compile omp's Bun/Rust stack (864 derivations), so the first switch prefetches it (README, next steps). Not built here, so no nvd diff yet; expected: omp added, nothing else.
 ## Inputs moved to tack (2026-11-29)
 
 All 15 flake inputs became tack pins (DESIGN §4), plus a `tack` pin for the tool itself.
@@ -635,6 +641,7 @@ The Mac's checks are in [MACOS.md](MACOS.md#checked); all of them are done.
 | Krohnkite | New windows tile; Meta+H/J/K focus, Meta+Shift+H/J/K/L move. If not, System Settings → Window Management → KWin Scripts → Krohnkite. |
 | Vicinae | ✅ After the reboot `vicinae.service` is active, 0 restarts. Still to do: Meta+Space opens it with focus (Catppuccin colors, blurred background); Meta+V opens clipboard history, and Enter on an entry pastes it into the focused window (input server; `ls /run/wrappers/bin/vicinae-input-server`); Alt+Shift switches pt/us. |
 | AI agents (after `nh os switch`, in a new terminal) | `which agy atomic-agent atag` point into `/etc/profiles/per-user/olivia/bin`, nothing in `~/.local/bin`. `agy --continue` resumes the last conversation (data kept). Antigravity IDE (menu) opens with the same extensions and signed in; its agent panel works and `~/.gemini/bin` stays absent. Atomic Agent (menu) opens with its models (Gemma 4, Qwen 3.5 9B) and `atag --version` says 0.10.0. If the IDE's browser agent can't find a browser, note it. |
+| oh-my-pi (after `nh os switch`, in a new terminal) | `which omp` points into `/etc/profiles/per-user/olivia/bin`; `omp --version` says 19.2.1; `omp` starts, logs in to a provider, and answers. `nix config show substituters` lists `cache.numtide.com`. |
 | Serein minimum size | Shrink the window below ~836×572 px; check the channel list, chat and composer still lay out without overlapping at narrow widths. |
 | Obsidian, Windows side | On Windows, `git status` in the vault shouldn't show a flood of notes changed by the Linux side (update-time-on-edit). |
 | VS Code extensions | *Extensions* view lists all 43, none flagged. Open a `.py` file (Pylance + interpreter), a C# project (C# Dev Kit; may need `dotnet-sdk` in `dev.nix`), and the Claude Code panel. If debugpy's *attach to process* needs `gdb`, add `gdb` to `dev.nix`. |

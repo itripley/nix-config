@@ -209,7 +209,7 @@ What every NixOS machine gets, PCs and WSL. Until 2026-11-10 this was the deskto
 | `shell = pkgs.fish` + `programs.fish.enable` | WezTerm's Linux config launches `fish -l`; the fish VS Code extension was installed on Windows too. |
 | `nix.settings.experimental-features` | Flakes and the `nix` command. |
 | `auto-optimise-store` | Dedupe the store. |
-| `extra-substituters` / `extra-trusted-public-keys` | `vicinae.cachix.org` and `cache.manic.systems`, so the Vicinae and tack pins download instead of compiling (DESIGN §4). |
+| `extra-substituters` / `extra-trusted-public-keys` | `vicinae.cachix.org`, `cache.manic.systems` and `cache.numtide.com`, so the Vicinae, tack and llm-agents pins download instead of compiling (DESIGN §4). |
 | `trusted-users` left at the default (`root`) | Not `@wheel`: a trusted user can set substituters or build hooks, which is root without sudo's password. Nothing here needs it (nh uses sudo). |
 | **`nix.channel.enable = false`** | No legacy channels. `NIX_PATH` is only `nixpkgs=flake:nixpkgs` (the pinned input), so `<nixpkgs>` and `nix shell nixpkgs#…` match the system. |
 | **`programs.nh`** with `flake = ~olivia/nix-config` and `clean` | `nh os switch` = friendlier `nixos-rebuild`; automatic GC keeps 10 generations / 14 days. Replaces `nix.gc`. The path is built from the user's home, and home-manager's live links read it back (`osConfig.programs.nh.flake`), so the checkout location is written once. |
@@ -732,6 +732,9 @@ Notable choices:
   are Windows-only types (`window_capture`, `monitor_capture`, `dshow_input`).
 - `antigravity-cli` (`agy`) and `antigravity-ide.fhs`: this repo's packages (`pkgs/antigravity`, below).
   Not installed: `antigravity-hub` (the separate agent manager, downloaded 2026-11-25, never run).
+- `omp` (oh-my-pi, 2026-11-29): from the `llm-agents` pin (numtide/llm-agents.nix), prebuilt on
+  `cache.numtide.com` (DESIGN §4). `omp update` refuses on a `/nix/store` install; update with
+  `tack update llm-agents`. Data stays in `~/.omp`.
 - `atomic-agent`, `atomic-agent-desktop`: this repo's packages, below. Data stays in `~/.atomic-agent`
   (models, sessions, skills) and `~/.config/Atomic Agent`.
 - `yacreader` + `unar` (2026-11-29): YACReader is the comic reader (CDisplayEx on Windows), with a

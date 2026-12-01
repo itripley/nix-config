@@ -88,7 +88,7 @@ drop `amd.nix`, `login-art.nix` and `./machine.nix` as needed).
 | Add a Flatpak | Add its Flathub ID to `home/olivia/flatpak.nix`. |
 | Run an AppImage | `chmod +x Foo.AppImage && ./Foo.AppImage` (binfmt handles it). |
 | See what's new upstream | `tack look` (every pin, nothing written), `tack look -v <pin>` for its new commits. Pins live in `.tack/pins.toml`, the lock in `.tack/pins.lock.json` (DESIGN §4). Without a token GitHub allows 60 API requests an hour, so a second `tack look` soon after shows `unverified` and `no usable credentials`; `GH_TOKEN=$(gh auth token) tack look` uses gh's login for that one command. |
-| Review third-party inputs | `tack look -v third-party`: new commits of every pin in the group (Serein, Claude Desktop, ArtCraft, Vicinae, pond-launcher, SilentSDDM, nix-flatpak, tack). Then `tack update <pin>` for the ones that look fine. |
+| Review third-party inputs | `tack look -v third-party`: new commits of every pin in the group (Serein, Claude Desktop, ArtCraft, Vicinae, pond-launcher, SilentSDDM, nix-flatpak, tack, llm-agents). Then `tack update <pin>` for the ones that look fine. |
 | Update the trusted inputs only | `tack update --exclude third-party` (nixpkgs, home-manager, plasma-manager, disko, nix-darwin, NixOS-WSL), then `nh os switch`. |
 | Update everything | `tack update` (rewrites `.tack/pins.lock.json`), then `nh os switch`. Commit the new lock. `nh os switch --update` no longer updates anything: the flake has no inputs. |
 | Update one input | `tack update home-manager`, then `nh os switch`. `home-manager`, `nixpkgs-unstable` and `tack` are shared with the Mac, so switch it too. |

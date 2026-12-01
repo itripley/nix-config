@@ -104,6 +104,7 @@ history, open tabs) moves over. See [FIREFOX.md](FIREFOX.md) for what, how and w
 | claude-code | same | from nixos-unstable. codex, opencode removed 2026-11-09 |
 | (new) Antigravity CLI (`agy`) and Antigravity IDE | native | packaged here (`pkgs/antigravity`, kept current with its `update.sh`); added 2026-11-29 (were a `curl \| bash` install and an AppImage) |
 | (new) Atomic Agent, CLI and desktop app | native | packaged here (`pkgs/atomic-agent`, `pkgs/atomic-agent-desktop`); added 2026-11-29 (were a `curl \| sh` install and an AppImage) |
+| (new) oh-my-pi (`omp`) | native | from the `llm-agents` pin (numtide/llm-agents.nix); added 2026-11-29 |
 | (new) tack | native | pins this repo's inputs (`.tack/`, DESIGN §4), on every machine through `home/shared/cli.nix`; added 2026-11-29 |
 | Godot 4 / Godot Mono, Node, Python, Git, ripgrep, tmux, mc | same | |
 | Visual Studio Build Tools, Java 8 | alt: gcc/clang via nix shells | Prism Launcher brings its own JDKs |

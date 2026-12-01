@@ -142,8 +142,8 @@ their own `Docs: …` commit. Never push.
   (currently `claude-code` on the desktop; croc, colima, docker-buildx, kubernetes-helm and ente-cli on the Mac). Serein and Claude Desktop follow `nixpkgs-unstable`, so they link a
   newer glibc. A `GLIBC_2.4x not found` from the system `ldd` is expected.
 - **Inputs follow our nixpkgs** (or our unstable, if the flake targets unstable), through `follows`
-  in `.tack/pins.toml`. `vicinae` and `tack` have no `follows` on purpose, so their builds match
-  vicinae.cachix.org and cache.manic.systems. Don't "fix" that, and don't add a blanket
+  in `.tack/pins.toml`. `vicinae`, `tack` and `llm-agents` have no `follows` on purpose, so their builds
+  match vicinae.cachix.org, cache.manic.systems and cache.numtide.com. Don't "fix" that, and don't add a blanket
   `[all_follow]` (DESIGN §4). `.tack/default.nix` is tack's generated resolver: don't edit or
   format it.
 - **Build fixes are temporary.** Each one in `overlays/build-fixes.nix` says what upstream bug it
