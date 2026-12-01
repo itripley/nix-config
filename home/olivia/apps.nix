@@ -51,7 +51,19 @@
         '';
       }
     )
-    plexamp # plex-mpv-shim: mpv.nix
+    # plex-mpv-shim: mpv.nix
+    # Under niri, Plexamp renders at DPR 1 and niri upscales it to the 1.25 output scale (blurry,
+    # worst in the visualizer); force niri's scale (home/pond/display.kdl). Plasma unchanged.
+    (symlinkJoin {
+      name = "plexamp-${plexamp.version}";
+      paths = [ plexamp ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = ''
+        rm $out/bin/plexamp
+        makeWrapper ${plexamp}/bin/plexamp $out/bin/plexamp \
+          --run 'case "''${XDG_CURRENT_DESKTOP-}" in *niri*) set -- --force-device-scale-factor=1.25 "$@" ;; esac'
+      '';
+    })
     # Launched with --no-sandbox: before 9.0 its zygotes crash and the window stays blank.
     # Drop the wrapper once nixpkgs has 9.0 (the assert says so).
     (
